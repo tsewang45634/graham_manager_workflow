@@ -24,12 +24,13 @@ Open http://localhost:3000.
 
 | Page | What it does |
 | --- | --- |
+| `/` | Home: what to do next, and a button for every task |
 | `/setup` | Business details, features and language |
 | `/offer` | Three offers and the ideal customer |
 | `/marketing` | Landing page, Meta ad and reel, each approved by the owner |
 | `/buyer` | Try the buyer's side and watch the score change |
 | `/p/[business]` | The public page. `?src=facebook` records where the lead came from |
-| `/leads` | Hot, Warm and Cold leads, with a download for Excel |
+| `/leads` | Who to call first, with Call, WhatsApp and Book visit buttons, and a download for Excel |
 | `/pipeline` | Drag leads from New to Won or Lost |
 | `/visits` | Booked visits and missed visits |
 | `/follow-ups` | Instant reply and automatic messages |
@@ -44,5 +45,5 @@ Hot is 50 or more, Warm is 21 to 49, Cold is 0 to 20. A booked visit is always H
 - **Data:** saved in the browser only (`src/lib/store.ts`). The public page works in the same browser, not on another person's phone. This needs a database.
 - **Login and roles:** none. Do not put real customer details in this version.
 - **AI:** the offers and texts are written by hand in `src/lib/offers.ts`.
-- **WhatsApp, email and Meta ads:** nothing is sent or posted. Ad costs are sample figures.
+- **WhatsApp, email and Meta ads:** nothing is sent or posted by itself. The Call and WhatsApp buttons open your own apps for real numbers. Ad costs are sample figures.
 - **Nepali text:** a native speaker still has to check it.

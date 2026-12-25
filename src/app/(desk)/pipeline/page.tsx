@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
+import { LeadViews } from "@/components/LeadViews";
 import { BandTag } from "@/components/parts";
 import { Head, useDesk } from "@/components/Shell";
 import { byPriority, setStage, STAGES } from "@/lib/leads";
@@ -19,7 +21,7 @@ export default function Pipeline() {
   }
 
   return <>
-    <Head title="Move each lead to a sale" text="Drag a card to the next step. On a phone, use the list on the card." />
+    <Head title="Your leads, step by step" text="Drag a person to the next step, or choose the step on the card."><LeadViews at="/pipeline" /></Head>
     <div className="board">{STAGES.map(({ id, label }) => {
       const own = ws.leads.filter((l) => l.stage === id).sort(byPriority);
       return (
@@ -29,9 +31,10 @@ export default function Pipeline() {
           onDrop={(e) => { e.preventDefault(); setOver(null); move(e.dataTransfer.getData("text/plain"), id); }}>
           <h2>{label}<span>{own.length}</span></h2>
           {own.map((l) => (
-            <div key={l.id} className="tile" draggable onDragStart={(e) => { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setOver(null)}>
-              <button type="button" onClick={() => openLead(l.id)}>{l.name}<BandTag band={bandOf(l)} /></button>
-              <select aria-label={`Move ${l.name}`} value={l.stage} onChange={(e) => move(l.id, e.target.value as Stage)}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+            <div key={l.id} className="move" draggable onDragStart={(e) => { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setOver(null)}>
+              <b>{l.name}</b><div><BandTag band={bandOf(l)} /></div>
+              <label className="small">Step<select aria-label={`Move ${l.name}`} value={l.stage} onChange={(e) => move(l.id, e.target.value as Stage)}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+              <button type="button" className="btn" aria-label={`Open ${l.name}`} onClick={() => openLead(l.id)}><Icon name="info" />Open</button>
             </div>
           ))}
         </section>

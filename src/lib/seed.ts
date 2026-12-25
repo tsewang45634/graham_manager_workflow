@@ -73,5 +73,5 @@ export function seedState(now = new Date()): AppState {
   ws.business = { name: "Dhoka Homes", about: "We sell and rent new apartments. 1, 2 and 3 bedrooms, ready to move in.", area: "Bhaisepati, Lalitpur", buy: "Rs 1.6 crore", rent: "Rs 45,000 a month" };
   ws.features = [0, 1, 3, 5];
   ws.leads = ROWS.map((row, i) => seedLead(row, i, now));
-  return { version: 1, currentId: ws.id, workspaces: [ws] };
+  return { version: 1, startedAt: now.toISOString(), currentId: ws.id, workspaces: [ws] };
 }

@@ -60,14 +60,14 @@ export function BuyerFlow({ ws, start = BLANK, still, onLead, onPrices }: Props)
           <p className="msg">{t.done} {dayLabel(lead.visit!.at)}, {timeLabel(lead.visit!.at)}.{"\n\n"}{t.remind}</p>
         </> : picking
           ? <Slots onPick={(visitAt) => changeLead((l) => setStage(l, "booked", { visitAt }))} />
-          : <button type="button" className="go" onClick={() => { changeLead((l) => addEvent(l, "clicked")); setPicking(true); }}>{t.pick}</button>}
+          : <button type="button" className="btn go" onClick={() => { changeLead((l) => addEvent(l, "clicked")); setPicking(true); }}>{t.pick}</button>}
       </div>
     </>;
   }
 
   return <>
     <div className="lp-hero" ref={top}>
-      <div className="lp-top"><span>{ws.business.name}</span>{!still && <button type="button" onClick={() => setLang(lang === "en" ? "ne" : "en")}>{t.other}</button>}</div>
+      <div className="lp-top"><span>{ws.business.name}</span>{!still && <button type="button" className="btn" onClick={() => setLang(lang === "en" ? "ne" : "en")}>{t.other}</button>}</div>
       <Building />
     </div>
     <div className="lp" lang={shown}>
@@ -77,16 +77,16 @@ export function BuyerFlow({ ws, start = BLANK, still, onLead, onPrices }: Props)
       <div className="chips">{ws.features.map((i) => <span key={i}>{FEATURES[shown][i]}</span>)}</div>
       {prices || still
         ? <div className="price"><div><span>{t.b3}</span><b>{ws.business.buy}</b></div><div><span>{t.r2}</span><b>{ws.business.rent}</b></div></div>
-        : <button type="button" onClick={() => { setPrices(true); onPrices?.(); }}>{t.see}</button>}
-      {still ? <button type="button" className="go" tabIndex={-1}>{copyOf(ws, "cta", shown)}</button> : (
-        <form className="lp" style={{ padding: 0 }} noValidate onSubmit={send}>
+        : <button type="button" className="btn" onClick={() => { setPrices(true); onPrices?.(); }}>{t.see}</button>}
+      {still ? <button type="button" className="btn go" tabIndex={-1}>{copyOf(ws, "cta", shown)}</button> : (
+        <form className="lp" noValidate onSubmit={send}>
           <label>{t.name}<input id="buyer-name" maxLength={40} autoComplete="name" value={form.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label>{t.phone}<input id="buyer-phone" inputMode="tel" maxLength={18} autoComplete="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} /></label>
           <label>{t.want}<select id="buyer-want" value={form.want} onChange={(e) => set({ want: e.target.value as FormInput["want"] })}><option value="Buy">{t.buy}</option><option value="Rent">{t.rent}</option></select></label>
           <label>{t.when}<select id="buyer-when" value={form.when} onChange={(e) => set({ when: e.target.value as FormInput["when"] })}><option value="soon">{t.w1}</option><option value="later">{t.w2}</option><option value="looking">{t.w3}</option></select></label>
           <label className="check"><input type="checkbox" id="buyer-agree" checked={form.agree} onChange={(e) => set({ agree: e.target.checked })} />{t.ok}</label>
           {error && <p className="err" role="alert">{error}</p>}
-          <button className="go">{copyOf(ws, "cta", shown)}</button>
+          <button className="btn go big">{copyOf(ws, "cta", shown)}</button>
         </form>
       )}
     </div>

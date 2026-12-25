@@ -1,5 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/Icon";
+import { Steps } from "@/components/parts";
 import { Head, useDesk } from "@/components/Shell";
 import { OFFERS } from "@/lib/offers";
 
@@ -8,17 +11,22 @@ export default function OfferPage() {
   const router = useRouter();
   const offer = OFFERS[ws.offer];
   return <>
-    <Head title="The AI picked an offer for you" text="It suggests three. Choose the one you like, then approve it.">
-      <button type="button" className="go" onClick={() => router.push("/marketing")}>Approve this offer</button>
-    </Head>
-    <div className="offers">{OFFERS.map((o, i) => (
-      <button type="button" key={o.name} aria-pressed={ws.offer === i} onClick={() => edit((w) => { if (w.offer !== i) { w.offer = i; w.approved = { page: false, ad: false, reel: false }; } })}>
-        <h2>{o.name}</h2><span>{o.why}</span>{i === 0 && <b>AI’s first choice</b>}
-      </button>
-    ))}</div>
-    <div className="two">
-      <div className="zone stackv"><h2>Ideal customer: {offer.who}</h2><dl className="pair">{offer.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
-      <div className="stackv"><h2>What the AI makes next</h2><ul className="ev"><li>A landing page with a form</li><li>An ad for Facebook and Instagram</li><li>A short reel with four scenes</li></ul><p className="dim">Nothing goes public until you approve it.</p></div>
+    <Steps ws={ws} at="/offer" />
+    <Head title="Pick one offer" text="An offer is the reason people contact you. The AI has three ideas." />
+    <div className="offers">{OFFERS.map((o, i) => {
+      const on = ws.offer === i;
+      return (
+        <section key={o.name} className={`card offer${on ? " on" : ""}`}>
+          {i === 0 && <div><span className="tag warm">AI’s first choice</span></div>}
+          <h2>{o.name}</h2><p>{o.why}</p>
+          <button type="button" className={`btn${on ? " ok" : ""}`} aria-pressed={on} onClick={() => edit((w) => { if (w.offer !== i) { w.offer = i; w.approved = { page: false, ad: false, reel: false }; } })}>{on ? <><Icon name="check" />Chosen</> : "Choose this"}</button>
+        </section>
+      );
+    })}</div>
+    <section className="card stack"><h2>This offer is for {offer.who}</h2><dl className="pair">{offer.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
+    <div className="foot">
+      <Link className="btn plain" href="/setup"><Icon name="back" />Back</Link>
+      <button type="button" className="btn go big" onClick={() => { edit((w) => { w.done = { ...w.done, setup: true, offer: true }; }); router.push("/marketing"); }}>Next: check the ads<Icon name="next" /></button>
     </div>
   </>;
 }

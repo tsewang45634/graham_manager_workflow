@@ -84,6 +84,11 @@ export function submitForm(ws: Workspace, form: FormInput, opts: { source: Sourc
   return { lead, known };
 }
 
+export function addNote(lead: Lead, text: string, now = new Date()) {
+  lead.notes.push({ at: now.toISOString(), text });
+  if (lead.stage === "new") lead.stage = "contacted";
+}
+
 export function markMissed(lead: Lead) {
   if (!lead.visit) return;
   const at = new Date(lead.visit.at);
@@ -138,3 +143,17 @@ export function toCsv(leads: Lead[]) {
   const rows = leads.map((l) => [l.name, l.phone, `${l.want}, ${l.bedrooms}-bedroom`, sourceLabel(l.source), l.stage, scoreOf(l), bandOf(l), l.createdAt, l.visit?.at ?? "", l.lostReason ?? ""]);
   return [["Name", "Phone", "Wants", "Source", "Stage", "Score", "Band", "Created", "Visit", "Lost reason"], ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
+
+/** One short sentence: what should the team do with this lead now? */
+export function advice(lead: Lead): string {
+  if (lead.stage === "won") return `${lead.onboarding.filter(Boolean).length} of ${lead.onboarding.length} welcome steps done`;
+  if (lead.stage === "lost") return `Lost: ${lead.lostReason?.toLowerCase()}`;
+  if (lead.visit) return "Get ready for the visit";
+  if (bandOf(lead) === "Hot") return "Call them now";
+  if (has(lead, "bounced")) return "Check the phone and email";
+  if (has(lead, "replied")) return "They wrote back. Answer them";
+  return bandOf(lead) === "Cold" ? "Nothing to do. We message them every month" : "Nothing to do. We send messages for you";
+}
+
+/** Sample people have no real number, and the demo buyer uses a made-up one. */
+export const realPhone = (lead: Pick<Lead, "phone">) => (/^9\d{9}$/.test(lead.phone) && lead.phone !== "9800000000" ? lead.phone : null);

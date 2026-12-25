@@ -1,23 +1,31 @@
 "use client";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { Head, useDesk } from "@/components/Shell";
 import { cap, dayLabel, timeLabel } from "@/lib/dates";
-import { markMissed } from "@/lib/leads";
+import { addNote, markMissed } from "@/lib/leads";
+import type { Lead } from "@/lib/types";
 
 export default function Visits() {
   const { ws, edit, toast, openLead } = useDesk();
   const visits = ws.leads.flatMap((l) => (l.visit ? [{ lead: l, visit: l.visit }] : [])).sort((a, b) => +new Date(a.visit.at) - +new Date(b.visit.at));
+  const change = (id: string, fn: (l: Lead) => void) => edit((w) => { const l = w.leads.find((x) => x.id === id); if (l) fn(l); });
   return <>
-    <Head title={`${visits.length} visit${visits.length === 1 ? "" : "s"} booked`} text="Reminders go out by themselves, 24 hours and 1 hour before." />
-    {!visits.length && <p className="zone">No visits yet. Book one from a lead, or as the buyer on the phone.</p>}
+    <Head title={`${visits.length} visit${visits.length === 1 ? "" : "s"} booked`} text="We remind each person 24 hours and 1 hour before. After the visit, press what happened." />
+    {!visits.length && <div className="next"><div><h2>No visits yet</h2><p>Call a lead and book a time.</p></div><Link className="btn go big" href="/leads">See my leads<Icon name="next" /></Link></div>}
     {visits.map(({ lead, visit }) => (
-      <div className="visit" key={lead.id}>
-        <time dateTime={visit.at}>{cap(dayLabel(visit.at))}<br />{timeLabel(visit.at)}</time>
-        <div><h2>{lead.name}</h2><p>{lead.want}, {lead.bedrooms}-bedroom. {visit.missed ? "They did not come last time, so this new time was offered." : "Confirmed on WhatsApp."}</p></div>
-        <div className="row">
-          <button type="button" onClick={() => { edit((w) => { w.leads.find((l) => l.id === lead.id)?.notes.push({ at: new Date().toISOString(), text: "Came to the visit" }); }); openLead(lead.id); }}>They came</button>
-          <button type="button" onClick={() => { edit((w) => { const l = w.leads.find((x) => x.id === lead.id); if (l) { markMissed(l); l.notes.push({ at: new Date().toISOString(), text: "Missed the visit. A new time was offered" }); } }); toast(`New time offered to ${lead.name}.`); }}>Did not come</button>
+      <article className="person" key={lead.id}>
+        <div>
+          <p className="do"><Icon name="calendar" /><time dateTime={visit.at}>{cap(dayLabel(visit.at))}, {timeLabel(visit.at)}</time></p>
+          <h3>{lead.name}</h3>
+          <p>{lead.want === "Buy" ? "Wants to buy" : "Wants to rent"}, {lead.bedrooms}-bedroom. {visit.missed && <b>Missed the last visit, so this is a new time.</b>}</p>
         </div>
-      </div>
+        <div className="row">
+          <button type="button" className="btn go" onClick={() => { change(lead.id, (l) => addNote(l, "Came to the visit")); openLead(lead.id); }}><Icon name="check" />They came</button>
+          <button type="button" className="btn" onClick={() => { change(lead.id, (l) => { markMissed(l); addNote(l, "Missed the visit. A new time was offered"); }); toast(`${lead.name} has a new time, 2 days later.`); }}><Icon name="close" />Did not come</button>
+          <button type="button" className="btn plain" onClick={() => openLead(lead.id, "book")}>Change time</button>
+        </div>
+      </article>
     ))}
   </>;
 }

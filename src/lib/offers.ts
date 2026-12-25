@@ -161,3 +161,10 @@ export function copyOf(ws: Workspace, field: Field, lang: Lang = ws.lang): strin
 }
 
 export const isLive = (ws: Workspace) => ws.approved.page && ws.approved.ad && ws.approved.reel;
+
+export type SetupStep = "setup" | "offer" | "marketing" | "live";
+export function nextSetupStep(ws: Workspace): SetupStep {
+  if (isLive(ws)) return "live";
+  if (!ws.done?.setup) return "setup";
+  return ws.done.offer ? "marketing" : "offer";
+}

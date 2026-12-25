@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addEvent, checkForm, cleanPhone, fillTemplate, followUpPlan, report, setStage, submitForm, toCsv, type FormInput } from "./leads";
+import { addEvent, advice, checkForm, cleanPhone, fillTemplate, followUpPlan, realPhone, report, setStage, submitForm, toCsv, type FormInput } from "./leads";
 import { bandOf, scoreOf } from "./scoring";
+import { nextSetupStep } from "./offers";
 import { emptyWorkspace, seedState } from "./seed";
 import type { EventType, Lead } from "./types";
 
@@ -105,5 +106,31 @@ describe("workspaces, reports and export", () => {
   it("makes spreadsheet formulas safe", () => {
     const { lead: l } = send(undefined, { name: '=HYPERLINK("x")' });
     expect(toCsv([l as Lead])).toContain(`"'=HYPERLINK(""x"")"`);
+  });
+});
+
+describe("guidance", () => {
+  it("says what to do with a lead", () => {
+    const { lead: l } = send();
+    expect(advice(l)).toMatch(/We send messages/);
+    addEvent(l, "clicked");
+    expect(advice(l)).toBe("Call them now");
+    setStage(l, "booked", { visitAt: now });
+    expect(advice(l)).toMatch(/visit/);
+  });
+  it("walks the owner through set up in order", () => {
+    const ws = emptyWorkspace("a", "A", []);
+    expect(nextSetupStep(ws)).toBe("setup");
+    ws.done = { setup: true };
+    expect(nextSetupStep(ws)).toBe("offer");
+    ws.done.offer = true;
+    expect(nextSetupStep(ws)).toBe("marketing");
+    ws.approved = { page: true, ad: true, reel: true };
+    expect(nextSetupStep(ws)).toBe("live");
+  });
+  it("never offers to call a made-up number", () => {
+    expect(realPhone({ phone: "98XXXXXX10" })).toBeNull();
+    expect(realPhone({ phone: "9800000000" })).toBeNull();
+    expect(realPhone({ phone: "9811111111" })).toBe("9811111111");
   });
 });

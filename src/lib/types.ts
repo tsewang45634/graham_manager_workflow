@@ -40,6 +40,8 @@ export interface Workspace {
   features: number[];
   lang: Lang;
   offer: number;
+  /** Steps the owner has finished. Missing in data saved by the first version. */
+  done?: { setup?: boolean; offer?: boolean };
   approved: Record<Piece, boolean>;
   /** The owner's own wording, keyed by offer, field and language. */
   edits: Record<string, string>;
@@ -48,4 +50,4 @@ export interface Workspace {
   leads: Lead[];
 }
 
-export interface AppState { version: 1; currentId: string; workspaces: Workspace[] }
+export interface AppState { version: 1; startedAt?: string; currentId: string; workspaces: Workspace[] }
