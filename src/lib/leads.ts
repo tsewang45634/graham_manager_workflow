@@ -1,0 +1,140 @@
+import { bandOf, has, isOpen, scoreOf } from "./scoring";
+import type { EventType, FollowUp, Lead, Source, Stage, Want, Workspace } from "./types";
+
+export const LOST_REASONS = ["Price too high", "Bank loan refused", "Chose another place", "Not ready yet", "Cannot reach them"];
+export const ONBOARDING = ["Agreement signed", "Deposit received", "Papers collected", "Keys handed over", "Asked for a review and a referral"];
+export const STAGES: { id: Stage; label: string }[] = [
+  { id: "new", label: "New" },
+  { id: "contacted", label: "Contacted" },
+  { id: "booked", label: "Visit booked" },
+  { id: "won", label: "Won" },
+  { id: "lost", label: "Lost" },
+];
+/** Ad spend is sample data until real ad accounts are connected. */
+export const SOURCES: { id: Source; label: string; spend: number }[] = [
+  { id: "facebook", label: "Facebook ad", spend: 14400 },
+  { id: "instagram", label: "Instagram reel", spend: 9600 },
+  { id: "google", label: "Google search", spend: 8000 },
+  { id: "referral", label: "Referral", spend: 0 },
+  { id: "direct", label: "Direct link", spend: 0 },
+];
+export const sourceLabel = (id: Source) => SOURCES.find((s) => s.id === id)!.label;
+export const toSource = (value: string | null): Source => SOURCES.find((s) => s.id === value)?.id ?? "direct";
+
+const DAY = 86_400_000;
+
+export interface FormInput { name: string; phone: string; want: Want; when: "soon" | "later" | "looking"; agree: boolean }
+
+/** Nepali mobile numbers: 10 digits starting with 9, with or without +977. */
+export function cleanPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "").replace(/^977(?=\d{10}$)/, "");
+  return /^9\d{9}$/.test(digits) ? digits : null;
+}
+
+export function checkForm(f: FormInput): string | null {
+  if (!f.name.trim()) return "Please write your name.";
+  if (!cleanPhone(f.phone)) return "Please check the number. It needs 10 digits and starts with 9.";
+  if (!f.agree) return "Please tick the box so we can reply on WhatsApp.";
+  return null;
+}
+
+export function addEvent(lead: Lead, type: EventType, now = new Date()) {
+  if (!has(lead, type)) lead.events.push({ type, at: now.toISOString() });
+}
+
+export function setStage(lead: Lead, stage: Stage, extra: { visitAt?: Date; reason?: string } = {}, now = new Date()) {
+  if (stage === "booked") {
+    if (!extra.visitAt) throw new Error("A booked visit needs a time");
+    lead.visit = { at: extra.visitAt.toISOString(), missed: false };
+    addEvent(lead, "booked", now);
+  } else {
+    // Moving a lead back cancels the visit, so it must not stay Hot because of it.
+    if (stage === "new" || stage === "contacted") lead.events = lead.events.filter((e) => e.type !== "booked");
+    lead.visit = null;
+  }
+  if (stage === "lost" && !extra.reason) throw new Error("A lost lead needs a reason");
+  lead.lostReason = stage === "lost" ? extra.reason! : null;
+  lead.stage = stage;
+}
+
+/** Saves a form. The same phone number updates the lead it already has. */
+export function submitForm(ws: Workspace, form: FormInput, opts: { source: Source; sawPrices: boolean; id: string; now?: Date }) {
+  const problem = checkForm(form);
+  if (problem) throw new Error(problem);
+  const now = opts.now ?? new Date();
+  const phone = cleanPhone(form.phone)!;
+  let lead = ws.leads.find((l) => l.phone === phone);
+  const known = !!lead;
+  if (!lead) {
+    lead = {
+      id: opts.id, name: "", phone, want: form.want, bedrooms: 0, source: opts.source, createdAt: now.toISOString(),
+      stage: "new", events: [], visit: null, lostReason: null, onboarding: ONBOARDING.map(() => false), notes: [],
+    };
+    ws.leads.push(lead);
+    addEvent(lead, "form", now);
+  } else if (!isOpen(lead)) {
+    setStage(lead, "contacted", {}, now);
+  }
+  lead.name = form.name.trim();
+  lead.want = form.want;
+  lead.bedrooms = form.want === "Buy" ? 3 : 2;
+  if (form.when === "soon") addEvent(lead, "match", now);
+  if (opts.sawPrices) addEvent(lead, "prices", now);
+  addEvent(lead, "opened", now);
+  return { lead, known };
+}
+
+export function markMissed(lead: Lead) {
+  if (!lead.visit) return;
+  const at = new Date(lead.visit.at);
+  at.setDate(at.getDate() + 2);
+  lead.visit = { at: at.toISOString(), missed: true };
+}
+
+export type Plan = { status: "stopped" | "failed"; why: string } | { status: "running"; steps: { rule: FollowUp; at: Date; sent: boolean }[] };
+
+/** Follow-ups stop as soon as a person replies, clicks, books or is closed. */
+export function followUpPlan(lead: Lead, rules: FollowUp[], now = new Date()): Plan {
+  if (!isOpen(lead)) return { status: "stopped", why: lead.stage === "won" ? "They became a customer" : "Only monthly messages now" };
+  if (has(lead, "booked")) return { status: "stopped", why: "They booked a visit" };
+  if (has(lead, "replied")) return { status: "stopped", why: "They replied, so a person takes over" };
+  if (has(lead, "clicked")) return { status: "stopped", why: "They opened the booking link" };
+  if (has(lead, "bounced")) return { status: "failed", why: "Your team was told to check the contact" };
+  const start = +new Date(lead.createdAt);
+  return { status: "running", steps: rules.filter((r) => r.on).map((rule) => { const at = new Date(start + rule.day * DAY); return { rule, at, sent: at <= now }; }) };
+}
+
+export const fillTemplate = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (all, key: string) => (Object.hasOwn(values, key) ? values[key] : all));
+
+export const byPriority = (a: Lead, b: Lead) => scoreOf(b) - scoreOf(a) || +new Date(b.createdAt) - +new Date(a.createdAt);
+
+export function report(leads: Lead[]) {
+  const booked = (l: Lead) => has(l, "booked") || l.stage === "won";
+  const sources = SOURCES.map((s) => {
+    const own = leads.filter((l) => l.source === s.id);
+    const visits = own.filter(booked).length;
+    return { ...s, leads: own.length, visits, perLead: s.spend && own.length ? s.spend / own.length : null, perVisit: s.spend && visits ? s.spend / visits : null };
+  }).filter((s) => s.leads);
+  const paid = sources.filter((s) => s.perVisit !== null).sort((a, b) => a.perVisit! - b.perVisit!);
+  const lost = leads.filter((l) => l.stage === "lost");
+  return {
+    total: leads.length,
+    hot: leads.filter((l) => isOpen(l) && bandOf(l) === "Hot").length,
+    engaged: leads.filter((l) => booked(l) || has(l, "replied") || has(l, "clicked")).length,
+    booked: leads.filter(booked).length,
+    won: leads.filter((l) => l.stage === "won").length,
+    lost: lost.length,
+    reasons: LOST_REASONS.map((r) => ({ reason: r, count: lost.filter((l) => l.lostReason === r).length })).filter((r) => r.count).sort((a, b) => b.count - a.count),
+    sources,
+    best: paid.length > 1 ? paid[0] : null,
+    worst: paid.length > 1 ? paid[paid.length - 1] : null,
+  };
+}
+
+/** Cells that start like a formula are quoted, so a spreadsheet will not run them. */
+export function toCsv(leads: Lead[]) {
+  const cell = (v: string | number) => { const s = String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };
+  const rows = leads.map((l) => [l.name, l.phone, `${l.want}, ${l.bedrooms}-bedroom`, sourceLabel(l.source), l.stage, scoreOf(l), bandOf(l), l.createdAt, l.visit?.at ?? "", l.lostReason ?? ""]);
+  return [["Name", "Phone", "Wants", "Source", "Stage", "Score", "Band", "Created", "Visit", "Lost reason"], ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+}
