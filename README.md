@@ -24,7 +24,7 @@ Open http://localhost:3000.
 
 | Page | What it does |
 | --- | --- |
-| `/` | Home: what to do next, and a button for every task |
+| `/` | Dashboard: what to do next, and charts the owner can change, add, move or remove |
 | `/setup` | Business details, features and language |
 | `/offer` | Three offers and the ideal customer |
 | `/marketing` | Landing page, Meta ad and reel, each approved by the owner |

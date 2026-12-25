@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Mukta, Poppins } from "next/font/google";
+import { Inter, Mukta } from "next/font/google";
 import "./globals.css";
 
-const title = Poppins({ variable: "--title", weight: ["500", "600"], subsets: ["latin", "devanagari"] });
-const body = Mukta({ variable: "--body", weight: ["400", "500", "600", "700"], subsets: ["latin", "devanagari"] });
+const inter = Inter({ variable: "--latin", subsets: ["latin"] });
+const mukta = Mukta({ variable: "--nepali", weight: ["400", "600", "700"], subsets: ["devanagari"] });
 
 export const metadata: Metadata = {
   title: { default: "Grahak Manager", template: "%s | Grahak Manager" },
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${title.variable} ${body.variable}`}><body>{children}</body></html>;
+  return <html lang="en" className={`${inter.variable} ${mukta.variable}`}><body>{children}</body></html>;
 }

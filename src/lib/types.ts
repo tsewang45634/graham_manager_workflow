@@ -32,6 +32,12 @@ export interface Business { name: string; about: string; area: string; buy: stri
 
 export interface FollowUp { id: string; label: string; day: number; on: boolean; text: string }
 
+export type ChartType = "number" | "donut" | "line" | "bar" | "hbar" | "table";
+export type Metric = "leads" | "hot" | "booked" | "won" | "lost";
+export type GroupBy = "source" | "band" | "stage" | "want" | "time";
+/** One card on the dashboard. */
+export interface Widget { id: string; type: ChartType; title: string; metric: Metric; by: GroupBy }
+
 /** One business. Leads and settings never leave their workspace. */
 export interface Workspace {
   id: string;
@@ -47,6 +53,8 @@ export interface Workspace {
   edits: Record<string, string>;
   instant: Record<Lang, string>;
   followUps: FollowUp[];
+  /** The owner's own dashboard. Missing until they change it. */
+  widgets?: Widget[];
   leads: Lead[];
 }
 
