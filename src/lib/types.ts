@@ -32,11 +32,17 @@ export interface Business { name: string; about: string; area: string; buy: stri
 
 export interface FollowUp { id: string; label: string; day: number; on: boolean; text: string }
 
-export type ChartType = "number" | "donut" | "line" | "bar" | "hbar" | "table";
+export type ChartType = "number" | "donut" | "line" | "stack" | "bar" | "hbar" | "table";
 export type Metric = "leads" | "hot" | "booked" | "won" | "lost";
 export type GroupBy = "source" | "band" | "stage" | "want" | "time";
 /** One card on the dashboard. */
-export interface Widget { id: string; type: ChartType; title: string; metric: Metric; by: GroupBy }
+export interface Widget {
+  id: string; type: ChartType; title: string; metric: Metric; by: GroupBy;
+  /** A second line to compare with. */
+  vs?: Metric;
+  /** Takes the full width of the dashboard. */
+  wide?: boolean;
+}
 
 /** One business. Leads and settings never leave their workspace. */
 export interface Workspace {

@@ -57,6 +57,34 @@ export function setStage(lead: Lead, stage: Stage, extra: { visitAt?: Date; reas
   lead.stage = stage;
 }
 
+function blankLead(id: string, phone: string, want: Want, source: Source, now: Date): Lead {
+  return {
+    id, name: "", phone, want, bedrooms: 0, source, createdAt: now.toISOString(),
+    stage: "new", events: [], visit: null, lostReason: null, onboarding: ONBOARDING.map(() => false), notes: [],
+  };
+}
+
+export interface HandInput { name: string; phone: string; want: Want; bedrooms: number; source: Source; soon: boolean; talked: boolean }
+
+/** A person the owner types in, for example after a phone call. A known number is not added twice. */
+export function addByHand(ws: Workspace, input: HandInput, id: string, now = new Date()): { lead: Lead; known: boolean } | { problem: string } {
+  const phone = cleanPhone(input.phone);
+  if (!input.name.trim()) return { problem: "Please write the name." };
+  if (!phone) return { problem: "Please check the number. It needs 10 digits and starts with 9." };
+  const old = ws.leads.find((l) => l.phone === phone);
+  if (old) return { lead: old, known: true };
+  const lead = { ...blankLead(id, phone, input.want, input.source, now), name: input.name.trim(), bedrooms: input.bedrooms };
+  if (input.soon) addEvent(lead, "match", now);
+  if (input.talked) { addEvent(lead, "replied", now); lead.stage = "contacted"; }
+  ws.leads.push(lead);
+  return { lead, known: false };
+}
+
+/** The newest thing that happened with each person. */
+export const latestActivity = (leads: Lead[], count: number) =>
+  leads.flatMap((lead) => { const event = lead.events.at(-1); return event ? [{ lead, event }] : []; })
+    .sort((a, b) => +new Date(b.event.at) - +new Date(a.event.at)).slice(0, count);
+
 /** Saves a form. The same phone number updates the lead it already has. */
 export function submitForm(ws: Workspace, form: FormInput, opts: { source: Source; sawPrices: boolean; id: string; now?: Date }) {
   const problem = checkForm(form);
@@ -66,10 +94,7 @@ export function submitForm(ws: Workspace, form: FormInput, opts: { source: Sourc
   let lead = ws.leads.find((l) => l.phone === phone);
   const known = !!lead;
   if (!lead) {
-    lead = {
-      id: opts.id, name: "", phone, want: form.want, bedrooms: 0, source: opts.source, createdAt: now.toISOString(),
-      stage: "new", events: [], visit: null, lostReason: null, onboarding: ONBOARDING.map(() => false), notes: [],
-    };
+    lead = blankLead(opts.id, phone, form.want, opts.source, now);
     ws.leads.push(lead);
     addEvent(lead, "form", now);
   } else if (!isOpen(lead)) {

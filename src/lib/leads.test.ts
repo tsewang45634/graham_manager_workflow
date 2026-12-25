@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEvent, advice, checkForm, cleanPhone, fillTemplate, followUpPlan, realPhone, report, setStage, submitForm, toCsv, type FormInput } from "./leads";
+import { addByHand, addEvent, advice, checkForm, cleanPhone, fillTemplate, followUpPlan, latestActivity, realPhone, report, setStage, submitForm, toCsv, type FormInput } from "./leads";
 import { bandOf, scoreOf } from "./scoring";
 import { nextSetupStep } from "./offers";
 import { emptyWorkspace, seedState } from "./seed";
@@ -20,6 +20,25 @@ describe("scoring", () => {
   it("never goes under zero, and a booked visit is always Hot", () => {
     expect(scoreOf(lead("form", "bounced"))).toBe(0);
     expect(bandOf(lead("booked", "bounced"))).toBe("Hot");
+  });
+});
+
+describe("adding a person by hand", () => {
+  const input = { name: "Hand Made", phone: "9811111111", want: "Rent", bedrooms: 2, source: "referral", soon: true, talked: true } as const;
+  it("scores what the owner ticked, and does not add a number twice", () => {
+    const ws = emptyWorkspace("a", "Test Homes", []);
+    const first = addByHand(ws, input, "one", now);
+    if ("problem" in first) throw new Error(first.problem);
+    expect([scoreOf(first.lead), bandOf(first.lead), first.lead.stage]).toEqual([35, "Warm", "contacted"]);
+    expect(addByHand(ws, { ...input, name: "Other" }, "two", now)).toMatchObject({ known: true, lead: { name: "Hand Made" } });
+    expect(ws.leads).toHaveLength(1);
+    expect(latestActivity(ws.leads, 5)[0].event.type).toBe("replied");
+  });
+  it("asks for a name and a real number", () => {
+    const ws = emptyWorkspace("a", "Test Homes", []);
+    expect(addByHand(ws, { ...input, name: " " }, "one", now)).toHaveProperty("problem");
+    expect(addByHand(ws, { ...input, phone: "123" }, "one", now)).toHaveProperty("problem");
+    expect(ws.leads).toHaveLength(0);
   });
 });
 

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Mukta } from "next/font/google";
+import { Poppins } from "next/font/google";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
-const inter = Inter({ variable: "--latin", subsets: ["latin"] });
-const mukta = Mukta({ variable: "--nepali", weight: ["400", "600", "700"], subsets: ["devanagari"] });
+const poppins = Poppins({ variable: "--font", weight: ["400", "500", "600"], subsets: ["latin", "devanagari"] });
 
 export const metadata: Metadata = {
   title: { default: "Grahak Manager", template: "%s | Grahak Manager" },
@@ -11,5 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${inter.variable} ${mukta.variable}`}><body>{children}</body></html>;
+  // The script adds data-theme to <html> before React starts, so that one difference is expected.
+  return (
+    <html lang="en" className={poppins.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <body>{children}</body>
+    </html>
+  );
 }

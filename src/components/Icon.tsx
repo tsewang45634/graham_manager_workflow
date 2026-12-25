@@ -27,6 +27,11 @@ const PATHS = {
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5",
   trash: "M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5",
   up: "M12 19V5M6 11l6-6 6 6",
+  sun: "M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M19 5l-1.700 1.700M6.700 17.300 5 19",
+  moon: "M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500",
+  arrow: "M7.500 16.500l9-9M9 7.500h7.500V15",
+  right: "M9 6l6 6-6 6",
+  stack: "M5 20V9h4v11zM5 14h4M15 20V4h4v16zM15 10h4M15 15h4",
   number: "M9 4 7 20M17 4l-2 16M4 9h16M3.500 15h16",
   donut: "M12 3a9 9 0 1 0 9 9h-9zM15.500 3.500A9 9 0 0 1 20.500 8.500h-5z",
   line: "M4 4v16h16M7.500 14l4-4.500 3 2.500L19.500 6.500",
@@ -39,5 +44,5 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 export const Icon = ({ name }: { name: IconName }) => (
-  <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
+  <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
 );

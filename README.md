@@ -24,7 +24,7 @@ Open http://localhost:3000.
 
 | Page | What it does |
 | --- | --- |
-| `/` | Dashboard: what to do next, and charts the owner can change, add, move or remove |
+| `/` | Dashboard: what to do next, latest activity, next visits, and charts the owner can change, add, move or remove |
 | `/setup` | Business details, features and language |
 | `/offer` | Three offers and the ideal customer |
 | `/marketing` | Landing page, Meta ad and reel, each approved by the owner |
@@ -35,6 +35,14 @@ Open http://localhost:3000.
 | `/visits` | Booked visits and missed visits |
 | `/follow-ups` | Instant reply and automatic messages |
 | `/reports` | Lead sources, cost per visit, results |
+
+## Light and dark
+
+The sun and moon switch changes the look, and the browser remembers it. Until someone presses it, the app follows the computer or phone. All colours are at the top of `src/app/globals.css`, with the light value first and the dark value second.
+
+## Add a person by hand
+
+"Add a person" in the menu is for people who call or walk in. A number that is already in the list is opened, not added twice.
 
 ## Lead score
 

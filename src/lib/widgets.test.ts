@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedState } from "./seed";
-import { DEFAULT_WIDGETS, fitWidget, GROUPS, METRICS, RANGES, ticks, widgetData } from "./widgets";
+import { DEFAULT_WIDGETS, fitWidget, countBefore, GROUPS, METRICS, RANGES, stackData, ticks, widgetData } from "./widgets";
 
 const now = new Date(2026, 5, 10, 12);
 const leads = seedState(now).workspaces[0].leads;
@@ -17,9 +17,22 @@ describe("dashboard charts", () => {
     expect(widgetData(leads, w, 90, now).total).toBe(leads.length);
     expect(widgetData(leads, w, 7, now).total).toBeLessThan(leads.length);
   });
+  it("stacks add up to the same total", () => {
+    for (const range of RANGES) for (const g of GROUPS.filter((x) => x.id !== "time")) {
+      const w = { id: "x", type: "stack", title: "", metric: "leads", by: g.id } as const;
+      const sum = stackData(leads, w, range, now).series.flatMap((s) => s.values).reduce((a, b) => a + b, 0);
+      expect(sum, `${g.id}, ${range} days`).toBe(widgetData(leads, w, range, now).total);
+    }
+  });
+  it("compares with the same number of days before", () => {
+    const upTo = (n: number) => leads.filter((l) => +now - +new Date(l.createdAt) < n * 86_400_000).length;
+    expect(countBefore(leads, "leads", 7, now)).toBe(upTo(14) - upTo(7));
+    expect(countBefore(leads, "leads", 90, now)).toBe(0);
+  });
   it("fixes charts that cannot show the chosen data", () => {
     const w = DEFAULT_WIDGETS[0];
     expect(fitWidget({ ...w, type: "line", by: "source" }).by).toBe("time");
+    expect(fitWidget({ ...w, type: "stack", by: "time" }).by).toBe("source");
     expect(fitWidget({ ...w, type: "donut", by: "time" }).by).toBe("source");
     for (const d of DEFAULT_WIDGETS) expect(fitWidget(d)).toEqual(d);
   });

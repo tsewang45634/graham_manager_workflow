@@ -6,9 +6,11 @@ import { bandOf, isOpen } from "@/lib/scoring";
 import { emptyWorkspace } from "@/lib/seed";
 import { currentOf, reset, update, updateWorkspace, useApp } from "@/lib/store";
 import type { Workspace } from "@/lib/types";
+import { AddLead } from "./AddLead";
 import { Icon, type IconName } from "./Icon";
 import { SearchBox } from "./SearchDialog";
 import { LeadDialog, type LeadMode } from "./LeadDialog";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 type Item = { href: string; label: string; icon: IconName };
 const MENU: Item[][] = [
@@ -23,7 +25,7 @@ const MENU: Item[][] = [
   ],
 ];
 const PAGES = MENU.flat();
-const TABS = ["/", "/leads", "/visits", "/marketing"].map((h) => PAGES.find((i) => i.href === h)!);
+const TABS = ["/", "/leads", "/visits", "/marketing"].map((h) => PAGES.find((i) => i.href === h)!).map((i) => (i.href === "/" ? { ...i, label: "Home" } : i));
 const HOW: { icon: IconName; title: string; text: string }[] = [
   { icon: "ads", title: "1. AI makes your ads", text: "You check them and press Approve." },
   { icon: "phone", title: "2. People ask you", text: "They see the ad and fill in a short form." },
@@ -31,7 +33,13 @@ const HOW: { icon: IconName; title: string; text: string }[] = [
   { icon: "calendar", title: "4. They visit and buy", text: "We send the reminders for you." },
 ];
 const NOTE = "This is a demo. The people and numbers are samples, and nothing is sent by itself. What you type stays in this browser.";
-type Window = "menu" | "find" | "help" | "settings";
+type Window = "add" | "menu" | "find" | "help" | "settings";
+
+function greeting(name: string, now = new Date()) {
+  const hour = now.getHours();
+  const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  return name.trim() ? `${hello}, ${name.trim()}!` : `${hello}!`;
+}
 
 interface Desk {
   ws: Workspace;
@@ -81,13 +89,22 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
   const close = useCallback(() => setWin(null), []);
   const count = hot > 0 && <span className="count" title="Hot leads">{hot}</span>;
   const link = (i: Item) => (
-    <Link key={i.href} href={i.href} onClick={close} aria-current={here === i.href ? "page" : undefined}><Icon name={i.icon} />{i.label}{i.href === "/leads" && count}</Link>
+    <Link key={i.href} href={i.href} onClick={close} aria-current={here === i.href ? "page" : undefined}><Icon name={i.icon} />{i.label}{i.href === "/leads" && count}<Icon name="right" /></Link>
   );
   const menu = (
     <nav className="menu" aria-label="Main menu">
-      {MENU[0].map(link)}<hr />{MENU[1].map(link)}<hr />
-      <button type="button" onClick={() => setWin("settings")}><Icon name="settings" />Settings</button>
+      {MENU[0].map(link)}<hr />{MENU[1].map(link)}
+      <div className="last">
+        <button type="button" onClick={() => setWin("help")}><Icon name="help" />How it works</button>
+        <button type="button" onClick={() => setWin("settings")}><Icon name="settings" />Settings</button>
+      </div>
     </nav>
+  );
+  const makers = (
+    <div className="makers">
+      <button type="button" className="btn" onClick={() => setWin("add")}><Icon name="plus" />Add a person</button>
+      <Link className="btn" href="/marketing" onClick={close}><Icon name="ads" />Make an ad</Link>
+    </div>
   );
   const picker = (id: string) => (
     <select id={id} aria-label="Business" value={ws.id} onChange={(e) => { const { value } = e.target; close(); update((d) => { d.currentId = value; }); }}>
@@ -120,19 +137,18 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
       <div className="app">
         <header className="rail">
           {logo}
-          <div className="tools">{picker("business")}<button type="button" className="find" aria-label="Search" onClick={() => setWin("find")}><Icon name="search" /><span>Search</span><kbd>⌘ K</kbd></button></div>
+          <div className="tools">{picker("business")}</div>
+          {makers}
           {menu}
         </header>
         <div>
           <div className="top">
-            <button type="button" className="round only-phone" style={{ background: "none", color: "inherit" }} aria-label="Menu" onClick={() => setWin("menu")}><Icon name="menu" /></button>
-            <b>{title}</b>
-            <button type="button" className="round only-phone" style={{ background: "#566173" }} aria-label="Search" onClick={() => setWin("find")}><Icon name="search" /></button>
-            <Link className="round only-wide" style={{ background: "#1f8a4c" }} href="/leads" title="Who to call" aria-label={`Who to call, ${hot} hot`}><Icon name="call" />{count}</Link>
-            <Link className="round only-wide" style={{ background: "#c45309" }} href="/visits" title="Visits" aria-label="Visits"><Icon name="calendar" /></Link>
-            <Link className="round only-wide" style={{ background: "#2f7d78" }} href="/marketing" title="My ads" aria-label="My ads"><Icon name="ads" /></Link>
-            <button type="button" className="round" style={{ background: "#2459d8" }} title="How it works" aria-label="How it works" onClick={() => setWin("help")}><Icon name="help" /></button>
-            <button type="button" className="round only-wide" style={{ background: "#566173" }} title="Settings" aria-label="Settings" onClick={() => setWin("settings")}>{(ws.business.name.trim()[0] ?? "G").toUpperCase()}</button>
+            <button type="button" className="round bare only-phone" aria-label="Menu" onClick={() => setWin("menu")}><Icon name="menu" /></button>
+            {path === "/" ? <h1>{greeting(ws.business.name)}</h1> : <p className="title">{title}</p>}
+            <button type="button" className="find" aria-label="Search" onClick={() => setWin("find")}><Icon name="search" /><span>Search</span><kbd>⌘ K</kbd></button>
+            <Link className="pill only-wide" href="/visits" title="See my visits"><Icon name="calendar" />{new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</Link>
+            <ThemeSwitch />
+            <button type="button" className="round only-wide" title="Settings" aria-label="Settings" onClick={() => setWin("settings")}>{(ws.business.name.trim()[0] ?? "G").toUpperCase()}</button>
           </div>
           <main>{children}</main>
         </div>
@@ -140,11 +156,13 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
       </div>
 
       {win === "menu" && <Modal label="Menu" className="drawer" onClose={close}>
-        <div className="shut">{logo}<button type="button" className="round" style={{ background: "#ffffff24" }} aria-label="Close menu" onClick={close}><Icon name="close" /></button></div>
-        <div style={{ padding: "0 12px 12px", color: "var(--ink)" }}>{picker("business-phone")}</div>
+        <div className="shut">{logo}<button type="button" className="round bare" aria-label="Close menu" onClick={close}><Icon name="close" /></button></div>
+        <div className="tools">{picker("business-phone")}</div>
+        {makers}
         {menu}
       </Modal>}
       {win === "find" && <Modal label="Search" className="narrow" onClose={close}><SearchBox ws={ws} pages={PAGES} onLead={openLead} onClose={close} /></Modal>}
+      {win === "add" && <Modal label="Add a person" className="narrow" onClose={close}><AddLead onClose={close} /></Modal>}
       {win === "help" && <Modal label="How it works" className="narrow" onClose={close}>
         <div className="stack"><div className="row between"><h2>How it works</h2><button type="button" className="btn" onClick={close}><Icon name="close" />Close</button></div>
           <ol className="how">{HOW.map((h) => <li key={h.title}><Icon name={h.icon} /><b>{h.title}</b><span>{h.text}</span></li>)}</ol><p className="dim">{NOTE}</p></div>

@@ -6,7 +6,8 @@ import { LeadActions } from "@/components/LeadActions";
 import { LeadViews } from "@/components/LeadViews";
 import { Head, useDesk } from "@/components/Shell";
 import { agoLabel, dayLabel, timeLabel } from "@/lib/dates";
-import { advice, byPriority, SOURCES, sourceLabel, toCsv } from "@/lib/leads";
+import { advice, byPriority, SOURCES, sourceLabel } from "@/lib/leads";
+import { downloadLeads } from "@/lib/download";
 import { bandOf, has, isOpen, scoreOf } from "@/lib/scoring";
 import type { Band, Lead } from "@/lib/types";
 
@@ -20,12 +21,6 @@ export default function Leads() {
   const [source, setSource] = useState("");
   const found = ws.leads.filter((l) => (view === "open" ? isOpen(l) : l.stage === view) && (!source || l.source === source) && l.name.toLowerCase().includes(search.trim().toLowerCase())).sort(byPriority);
 
-  function download() {
-    // The BOM makes Excel read Nepali names correctly.
-    const url = URL.createObjectURL(new Blob(["\ufeff" + toCsv(ws.leads)], { type: "text/csv" }));
-    Object.assign(document.createElement("a"), { href: url, download: `${ws.slug}-leads.csv` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   const person = (l: Lead) => {
     const act = isOpen(l) && (bandOf(l) === "Hot" || has(l, "replied"));
     return (
@@ -52,7 +47,7 @@ export default function Leads() {
         <label>Find a person<input id="search" type="search" placeholder="Type a name" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
         <label>Where they came from<select id="source" value={source} onChange={(e) => setSource(e.target.value)}><option value="">Everywhere</option>{SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
       </div>
-      <div className="row">{(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button type="button" className="btn" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{VIEWS[v]}</button>)}<button type="button" className="btn plain" onClick={download}><Icon name="download" />Download for Excel</button></div>
+      <div className="row">{(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button type="button" className="btn" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{VIEWS[v]}</button>)}<button type="button" className="btn plain" onClick={() => downloadLeads(ws)}><Icon name="download" />Download for Excel</button></div>
     </div>
     {!found.length && <p className="card">No one here. Clear the name, or choose “Everywhere”.</p>}
     {found.length > 0 && (view !== "open" ? found.map(person) : GROUPS.map(({ band, text }) => {

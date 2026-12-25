@@ -4,7 +4,7 @@ import { bandOf, has, isOpen } from "./scoring";
 import type { Band, ChartType, GroupBy, Lead, Metric, Widget } from "./types";
 
 export const CHARTS: { id: ChartType; label: string }[] = [
-  { id: "number", label: "Number" }, { id: "donut", label: "Circle" }, { id: "line", label: "Line" },
+  { id: "number", label: "Number" }, { id: "donut", label: "Circle" }, { id: "line", label: "Line" }, { id: "stack", label: "Stacked" },
   { id: "bar", label: "Bars up" }, { id: "hbar", label: "Bars across" }, { id: "table", label: "Table" },
 ];
 export const METRICS: { id: Metric; label: string }[] = [
@@ -23,21 +23,22 @@ export const DEFAULT_WIDGETS: Widget[] = [
   { id: "hot", type: "number", title: "Hot people now", metric: "hot", by: "source" },
   { id: "visits", type: "number", title: "Visits booked", metric: "booked", by: "source" },
   { id: "won", type: "number", title: "New customers", metric: "won", by: "source" },
+  { id: "over-time", type: "line", title: "People and visits", metric: "leads", by: "time", vs: "booked", wide: true },
+  { id: "from-time", type: "stack", title: "New people by source", metric: "leads", by: "source" },
   { id: "from", type: "donut", title: "Where people come from", metric: "leads", by: "source" },
-  { id: "over-time", type: "line", title: "People over time", metric: "leads", by: "time" },
   { id: "visits-from", type: "bar", title: "Visits by where they came from", metric: "booked", by: "source" },
   { id: "bands", type: "donut", title: "Hot, Warm and Cold", metric: "leads", by: "band" },
-  { id: "steps", type: "hbar", title: "People at each step", metric: "leads", by: "stage" },
-  { id: "want", type: "table", title: "Buy or rent", metric: "leads", by: "want" },
 ];
 
-/** A line needs dates, and a circle cannot show them. */
+/** A line needs dates. A circle cannot show them, and stacked bars always do, so both need another group. */
+const noDates = (type: ChartType) => type === "donut" || type === "stack";
 export function fitWidget(w: Widget): Widget {
+  if (w.vs === w.metric) return fitWidget({ ...w, vs: undefined });
   if (w.type === "line" && w.by !== "time") return { ...w, by: "time" };
-  if (w.type === "donut" && w.by === "time") return { ...w, by: "source" };
+  if (noDates(w.type) && w.by === "time") return { ...w, by: "source" };
   return w;
 }
-export const groupsFor = (type: ChartType) => GROUPS.filter((g) => (type === "line" ? g.id === "time" : type === "donut" ? g.id !== "time" : true));
+export const groupsFor = (type: ChartType) => GROUPS.filter((g) => (type === "line" ? g.id === "time" : noDates(type) ? g.id !== "time" : true));
 
 const COUNTS: Record<Metric, (l: Lead) => boolean> = {
   leads: () => true,
@@ -50,11 +51,40 @@ const COUNTS: Record<Metric, (l: Lead) => boolean> = {
 /** `color` is a chart colour slot. It belongs to the thing, so it never changes with the numbers. */
 export interface Point { label: string; value: number; color: number }
 
-const BANDS: { id: Band; color: number }[] = [{ id: "Hot", color: 8 }, { id: "Warm", color: 4 }, { id: "Cold", color: 1 }];
+const BANDS: { id: Band; color: number }[] = [{ id: "Hot", color: 8 }, { id: "Warm", color: 2 }, { id: "Cold", color: 6 }];
 const BUCKETS: Record<Range, { size: number; count: number }> = { 7: { size: 1, count: 7 }, 30: { size: 3, count: 10 }, 90: { size: 10, count: 9 } };
 
+const ageOf = (l: Lead, now: Date) => daysBetween(new Date(l.createdAt), now);
+
+/** The dates along the bottom of a chart, and which leads belong to each. */
+function buckets(range: Range, now: Date) {
+  const { size, count } = BUCKETS[range];
+  return Array.from({ length: count }, (_, i) => {
+    const oldest = (count - i) * size - 1;
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - oldest);
+    return {
+      label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+      // A clock that is slightly ahead gives a negative age. That still counts as today.
+      holds: (l: Lead) => Math.floor(Math.max(0, ageOf(l, now)) / size) === count - 1 - i,
+    };
+  });
+}
+
+/** How many there were in the same number of days before this range. */
+export const countBefore = (leads: Lead[], metric: Metric, range: Range, now = new Date()) =>
+  leads.filter((l) => { const age = ageOf(l, now); return age >= range && age < range * 2 && COUNTS[metric](l); }).length;
+
+export interface Stack { labels: string[]; series: { label: string; color: number; values: number[] }[] }
+
+/** One bar for each date, split by the chosen group. */
+export function stackData(leads: Lead[], w: Widget, range: Range, now = new Date()): Stack {
+  const times = buckets(range, now);
+  const parts = times.map((t) => widgetData(leads.filter(t.holds), w, range, now).points);
+  return { labels: times.map((t) => t.label), series: parts[0].map((p, i) => ({ label: p.label, color: p.color, values: parts.map((x) => x[i].value) })) };
+}
+
 export function widgetData(leads: Lead[], w: Widget, range: Range, now = new Date()): { total: number; points: Point[] } {
-  const age = (l: Lead) => daysBetween(new Date(l.createdAt), now);
+  const age = (l: Lead) => ageOf(l, now);
   const own = leads.filter((l) => age(l) < range && COUNTS[w.metric](l));
   const count = (test: (l: Lead) => boolean) => own.filter(test).length;
   let points: Point[];
@@ -63,15 +93,7 @@ export function widgetData(leads: Lead[], w: Widget, range: Range, now = new Dat
     case "band": points = BANDS.map((b) => ({ label: b.id, value: count((l) => bandOf(l) === b.id), color: b.color })); break;
     case "stage": points = STAGES.map((s, i) => ({ label: s.label, value: count((l) => l.stage === s.id), color: i + 1 })); break;
     case "want": points = (["Buy", "Rent"] as const).map((x, i) => ({ label: x, value: count((l) => l.want === x), color: i + 1 })); break;
-    case "time": {
-      const { size, count: n } = BUCKETS[range];
-      points = Array.from({ length: n }, (_, i) => {
-        const oldest = (n - i) * size - 1;
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - oldest);
-        // A clock that is slightly ahead gives a negative age. That still counts as today.
-        return { label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), value: count((l) => Math.floor(Math.max(0, age(l)) / size) === n - 1 - i), color: 1 };
-      });
-    }
+    case "time": points = buckets(range, now).map((t) => ({ label: t.label, value: count(t.holds), color: 1 }));
   }
   return { total: own.length, points };
 }
