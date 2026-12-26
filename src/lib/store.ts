@@ -10,7 +10,8 @@ import type { AppState, Workspace } from "./types";
 const SAVE_AFTER = 500;
 const LOOK_EVERY = 15_000;
 
-export type Trouble = "offline" | "refused" | "newer" | null;
+export type Trouble = "offline" | "database" | "refused" | "newer" | null;
+export const NO_DATABASE = "The database is not connected yet. In Vercel, add a database to this project, then deploy again.";
 const listeners = new Set<() => void>();
 let state: AppState | null = null;
 let trouble: Trouble = null;
@@ -44,6 +45,7 @@ async function load() {
   const at = edits;
   const answer = await fetch("/api/state", { cache: "no-store" });
   if (answer.status === 401) return toLogin();
+  if (answer.status === 503) return setTrouble("database");
   if (!answer.ok) throw new Error("The server did not answer");
   const fresh: ServerState = await answer.json();
   // Something was changed or saved in the meantime. The next look gets it.
@@ -53,6 +55,7 @@ async function load() {
   const workspaces = fresh.businesses.map((b) => b.workspace);
   const currentId = workspaces.some((w) => w.id === prefs.currentId) ? prefs.currentId! : workspaces[0]?.id ?? "";
   state = { user: fresh.user, workspaces, currentId, help: prefs.help ?? {} };
+  if (trouble === "database") trouble = null;
   tell();
 }
 

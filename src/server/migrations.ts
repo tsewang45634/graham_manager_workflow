@@ -58,4 +58,8 @@ create policy one_business on business to grahak_app
 create policy one_business on lead to grahak_app
   using (business_id = nullif(current_setting('app.business_id', true), '')::uuid) with check (business_id = nullif(current_setting('app.business_id', true), '')::uuid);
 `,
+}, {
+  // The role grahak_app gets no right to read this one.
+  id: "002_app_secret",
+  sql: `create table app_secret (name text primary key, value text not null)`,
 }];

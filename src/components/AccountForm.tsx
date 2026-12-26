@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { NO_DATABASE } from "@/lib/store";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 type Kind = "login" | "signup" | "forgot" | "reset";
@@ -26,6 +27,7 @@ async function call(path: string, body: object): Promise<string | null> {
     const answer = await fetch(`/api/auth/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (answer.ok) return null;
     if (answer.status === 429) return "Too many tries. Please wait one minute.";
+    if (answer.status === 503) return NO_DATABASE;
     const { code } = await answer.json().catch(() => ({ code: "" }));
     return PROBLEMS[code] ?? "Something went wrong. Please try again.";
   } catch {
@@ -33,7 +35,8 @@ async function call(path: string, body: object): Promise<string | null> {
   }
 }
 
-export function AccountForm({ kind }: { kind: Kind }) {
+/** `canReset` is false online, because the new password link cannot be sent until email is connected. */
+export function AccountForm({ kind, canReset = true }: { kind: Kind; canReset?: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -69,6 +72,9 @@ export function AccountForm({ kind }: { kind: Kind }) {
           <h1>{kind === "reset" ? "Your new password is saved" : "Your link is ready"}</h1>
           <p>{kind === "reset" ? "You can log in with it now." : "We cannot send emails yet. If this email has an account, the link is in the Terminal window where Grahak Manager runs. Open it within one hour."}</p>
           <Link className="btn go big" href="/login">Log in</Link>
+        </div> : !canReset ? <div className="card stack">
+          <h1>{t.title}</h1>
+          <p>We cannot send emails yet, so you cannot make a new password here. Please ask the person who gave you this app for help.</p>
         </div> : <form className="card stack" onSubmit={submit} onChange={() => setProblem(null)} noValidate>
           <div><h1>{t.title}</h1><p className="dim">{t.text}</p></div>
           {kind === "signup" && <label>Your name<input id="name" name="name" autoComplete="name" maxLength={60} /></label>}

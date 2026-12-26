@@ -40,3 +40,5 @@ export const lead = pgTable("lead", {
   ticket: text(), createdAt: time("created_at").notNull().defaultNow(),
 });
 export const hit = pgTable("hit", { key: text().notNull(), at: time("at").notNull().defaultNow() });
+/** Made by the app itself. Businesses can never read it. */
+export const appSecret = pgTable("app_secret", { name: text().primaryKey(), value: text().notNull() });

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { bandOf, isOpen } from "@/lib/scoring";
-import { clearTrouble, currentOf, logOut, openBusiness, updateWorkspace, useApp, useTrouble, type Trouble } from "@/lib/store";
+import { clearTrouble, currentOf, logOut, NO_DATABASE, openBusiness, updateWorkspace, useApp, useTrouble, type Trouble } from "@/lib/store";
 import type { AppState, Workspace } from "@/lib/types";
 import { AddLead } from "./AddLead";
 import { Icon, type IconName } from "./Icon";
@@ -36,6 +36,7 @@ const HOW: { icon: IconName; title: string; text: string }[] = [
 const NOTE = "WhatsApp messages, emails and ads do not go out by themselves yet. Ad costs are samples.";
 const TROUBLE: Record<Exclude<Trouble, null>, string> = {
   offline: "Not saved yet. Please check your internet. We keep trying.",
+  database: NO_DATABASE,
   refused: "We could not save the last change, so we took it back.",
   newer: "Someone changed this at the same time. You now see the newest version.",
 };
@@ -63,7 +64,7 @@ export function useDesk() {
 export function Shell({ children }: { children: ReactNode }) {
   const app = useApp();
   const trouble = useTrouble();
-  if (!app) return <p className="loading">{trouble ? "We cannot reach Grahak Manager. Please check your internet. We keep trying." : "Opening Grahak Manager…"}</p>;
+  if (!app) return <p className="loading">{trouble === "database" ? NO_DATABASE : trouble ? "We cannot reach Grahak Manager. Please check your internet. We keep trying." : "Opening Grahak Manager…"}</p>;
   const ws = currentOf(app);
   if (!ws) return <div className="gate"><header><span className="logo">grahak manager</span><button type="button" className="btn" onClick={logOut}>Log out</button></header><main><NewBusiness first /></main></div>;
   return <Desk key={ws.id} ws={ws} all={app.workspaces} user={app.user}>{children}</Desk>;

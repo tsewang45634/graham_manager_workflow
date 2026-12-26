@@ -56,12 +56,21 @@ On your own computer the database is the folder `.data`. Git ignores it, because
 
 ## Put it online
 
+### On Vercel
+
+1. In Vercel, open the project, then **Storage**. Add **Neon** and connect it to this project. Leave the connection name empty.
+2. Open **Deployments** and redeploy the newest one.
+
+That is all. Neon sets `DATABASE_URL`, Vercel gives the web address, and the app makes its own login secret and keeps it in the database.
+
+### On another server
+
 The same code works with any normal Postgres database. Set these on the server:
 
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL` | The address of the database. Its user must be allowed to create a role |
-| `BETTER_AUTH_SECRET` | A long random text. `openssl rand -hex 32` makes one |
+| `BETTER_AUTH_SECRET` | Optional. A long random text. Without it, the app makes one and keeps it in the database |
 | `BETTER_AUTH_URL` | The web address of the app |
 
 The tables are made by themselves at the first start.
@@ -78,7 +87,7 @@ Hot is 50 or more, Warm is 21 to 49, Cold is 0 to 20. A booked visit is always H
 
 - **Online:** the app runs on one computer until it is put online. See "Put it online".
 - **Team:** each business has one owner. Other people cannot join it yet.
-- **Email:** none. The link for a new password shows in the Terminal, and nobody checks that an email is real.
+- **Email:** none. On your computer the link for a new password shows in the Terminal. Online a forgotten password cannot be changed yet, and nobody checks that an email is real.
 - **AI:** the offers and texts are written by hand in `src/lib/offers.ts`.
 - **WhatsApp, email and Meta ads:** nothing is sent or posted by itself. The Call and WhatsApp buttons open your own apps for real numbers. Ad costs are sample figures.
 - **Nepali text:** a native speaker still has to check it.

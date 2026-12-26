@@ -12,8 +12,13 @@ export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Run = (text: string) => Promise<{ rows: Record<string, unknown>[] }>;
 
 export const DATA_DIR = join(/* turbopackIgnore: true */ process.cwd(), ".data");
+/** Databases added inside Vercel set one of these names. */
+const databaseUrl = () => process.env.DATABASE_URL || process.env.POSTGRES_URL;
+/** On Vercel nothing can be kept in a folder. */
+const onVercel = () => Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 /** No address means the database is a folder on this computer. */
-export const isLocal = () => !process.env.DATABASE_URL;
+export const isLocal = () => !databaseUrl() && !onVercel();
+export class NoDatabase extends Error {}
 
 /** The local database breaks if two copies of the app open it together. */
 function claimFolder() {
@@ -30,7 +35,6 @@ function claimFolder() {
 
 async function connect(): Promise<Db> {
   if (isLocal()) {
-    if (process.env.VERCEL) throw new Error("Set DATABASE_URL. A server online cannot keep its data in a folder.");
     claimFolder();
     const { PGlite } = await import("@electric-sql/pglite");
     const { drizzle } = await import("drizzle-orm/pglite");
@@ -38,9 +42,10 @@ async function connect(): Promise<Db> {
     await migrate(async (text) => ({ rows: (await client.exec(text)).at(-1)?.rows ?? [] }));
     return drizzle(client, { schema }) as unknown as Db;
   }
+  if (!databaseUrl()) throw new NoDatabase("No online database is connected. Add one, so DATABASE_URL is set, then deploy again.");
   const { Pool } = await import("pg");
   const { drizzle } = await import("drizzle-orm/node-postgres");
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+  const pool = new Pool({ connectionString: databaseUrl(), max: 5 });
   pool.on("error", (e) => console.error("Database connection lost:", e.message));
   const client = await pool.connect();
   try {

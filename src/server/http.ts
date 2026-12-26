@@ -1,7 +1,17 @@
 import "server-only";
 import type { z } from "zod";
+import { NoDatabase } from "./db";
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+/** Wraps every route, so a missing online database gives a clear answer. */
+export const route = <A extends unknown[]>(work: (request: Request, ...rest: A) => Promise<Response>) => async (request: Request, ...rest: A) => {
+  try { return await work(request, ...rest); } catch (e) {
+    if (!(e instanceof NoDatabase)) throw e;
+    console.error(e.message);
+    return fail(503, "The database is not connected yet.");
+  }
+};
 
 /** Another website must not be able to save things with this person's login. */
 function sameSite(request: Request) {
