@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  serverExternalPackages: ["@electric-sql/pglite"],
+  // The round Next.js badge sat on top of the Settings button. Errors still show.
+  devIndicators: false,
 };
 
 export default nextConfig;

@@ -1,38 +1,44 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { bandOf, isOpen } from "@/lib/scoring";
-import { emptyWorkspace } from "@/lib/seed";
-import { currentOf, reset, update, updateWorkspace, useApp } from "@/lib/store";
-import type { Workspace } from "@/lib/types";
+import { clearTrouble, currentOf, logOut, openBusiness, updateWorkspace, useApp, useTrouble, type Trouble } from "@/lib/store";
+import type { AppState, Workspace } from "@/lib/types";
 import { AddLead } from "./AddLead";
 import { Icon, type IconName } from "./Icon";
 import { SearchBox } from "./SearchDialog";
 import { LeadDialog, type LeadMode } from "./LeadDialog";
+import { NewBusiness } from "./NewBusiness";
+import { PageHelp } from "./PageHelp";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 type Item = { href: string; label: string; icon: IconName };
 const MENU: Item[][] = [
   [
-    { href: "/", label: "Dashboard", icon: "dashboard" }, { href: "/leads", label: "Leads", icon: "people" },
+    { href: "/", label: "Home", icon: "dashboard" }, { href: "/leads", label: "People", icon: "people" },
     { href: "/visits", label: "Visits", icon: "calendar" }, { href: "/follow-ups", label: "Auto messages", icon: "message" },
-    { href: "/reports", label: "Reports", icon: "chart" },
+    { href: "/reports", label: "Results", icon: "chart" },
   ],
   [
     { href: "/setup", label: "My business", icon: "setup" }, { href: "/offer", label: "My offer", icon: "offer" },
-    { href: "/marketing", label: "My ads", icon: "ads" }, { href: "/buyer", label: "Try as a buyer", icon: "phone" },
+    { href: "/marketing", label: "My ads", icon: "ads" }, { href: "/buyer", label: "Test my page", icon: "phone" },
   ],
 ];
 const PAGES = MENU.flat();
-const TABS = ["/", "/leads", "/visits", "/marketing"].map((h) => PAGES.find((i) => i.href === h)!).map((i) => (i.href === "/" ? { ...i, label: "Home" } : i));
+const TABS = ["/", "/leads", "/visits", "/marketing"].map((h) => PAGES.find((i) => i.href === h)!);
 const HOW: { icon: IconName; title: string; text: string }[] = [
   { icon: "ads", title: "1. AI makes your ads", text: "You check them and press Approve." },
   { icon: "phone", title: "2. People ask you", text: "They see the ad and fill in a short form." },
-  { icon: "people", title: "3. You call the best ones", text: "We mark each person Hot, Warm or Cold." },
+  { icon: "people", title: "3. You call the best ones", text: "Hot means call now. Warm and Cold can wait." },
   { icon: "calendar", title: "4. They visit and buy", text: "We send the reminders for you." },
 ];
-const NOTE = "This is a demo. The people and numbers are samples, and nothing is sent by itself. What you type stays in this browser.";
+const NOTE = "WhatsApp messages, emails and ads do not go out by themselves yet. Ad costs are samples.";
+const TROUBLE: Record<Exclude<Trouble, null>, string> = {
+  offline: "Not saved yet. Please check your internet. We keep trying.",
+  refused: "We could not save the last change, so we took it back.",
+  newer: "Someone changed this at the same time. You now see the newest version.",
+};
 type Window = "add" | "menu" | "find" | "help" | "settings";
 
 function greeting(name: string, now = new Date()) {
@@ -56,14 +62,16 @@ export function useDesk() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const app = useApp();
-  if (!app) return <p className="loading">Opening Grahak Manager…</p>;
+  const trouble = useTrouble();
+  if (!app) return <p className="loading">{trouble ? "We cannot reach Grahak Manager. Please check your internet. We keep trying." : "Opening Grahak Manager…"}</p>;
   const ws = currentOf(app);
-  return <Desk key={ws.id + app.startedAt} ws={ws} all={app.workspaces}>{children}</Desk>;
+  if (!ws) return <div className="gate"><header><span className="logo">grahak manager</span><button type="button" className="btn" onClick={logOut}>Log out</button></header><main><NewBusiness first /></main></div>;
+  return <Desk key={ws.id} ws={ws} all={app.workspaces} user={app.user}>{children}</Desk>;
 }
 
-function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children: ReactNode }) {
+function Desk({ ws, all, user, children }: { ws: Workspace; all: Workspace[]; user: AppState["user"]; children: ReactNode }) {
   const path = usePathname();
-  const router = useRouter();
+  const trouble = useTrouble();
   const [open, setOpen] = useState<{ id: string; mode: LeadMode } | null>(null);
   const toastBox = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -87,7 +95,7 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
   const lead = open && ws.leads.find((l) => l.id === open.id);
   const here = path === "/pipeline" ? "/leads" : path;
   const close = useCallback(() => setWin(null), []);
-  const count = hot > 0 && <span className="count" title="Hot leads">{hot}</span>;
+  const count = hot > 0 && <span className="count" title="People to call">{hot}</span>;
   const link = (i: Item) => (
     <Link key={i.href} href={i.href} onClick={close} aria-current={here === i.href ? "page" : undefined}><Icon name={i.icon} />{i.label}{i.href === "/leads" && count}<Icon name="right" /></Link>
   );
@@ -107,30 +115,18 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
     </div>
   );
   const picker = (id: string) => (
-    <select id={id} aria-label="Business" value={ws.id} onChange={(e) => { const { value } = e.target; close(); update((d) => { d.currentId = value; }); }}>
+    <select id={id} aria-label="Business" value={ws.id} onChange={(e) => { close(); openBusiness(e.target.value); }}>
       {all.map((w) => <option key={w.id} value={w.id}>{w.business.name || "No name yet"}</option>)}
     </select>
   );
   const logo = <Link href="/" className="logo" onClick={close}>grahak manager</Link>;
-  const title = path === "/pipeline" ? "Leads" : PAGES.find((p) => p.href === path)?.label;
+  const title = path === "/pipeline" ? "People" : PAGES.find((p) => p.href === path)?.label;
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setWin("find"); } };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-
-  function addBusiness(form: FormData) {
-    const name = String(form.get("name")).trim();
-    if (!name) return;
-    close();
-    update((d) => {
-      const next = emptyWorkspace(crypto.randomUUID(), name, d.workspaces);
-      d.workspaces.push(next);
-      d.currentId = next.id;
-    });
-    router.push("/setup");
-  }
 
   return (
     <DeskContext.Provider value={{ ws, edit, toast, openLead }}>
@@ -150,7 +146,7 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
             <ThemeSwitch />
             <button type="button" className="round only-wide" title="Settings" aria-label="Settings" onClick={() => setWin("settings")}>{(ws.business.name.trim()[0] ?? "G").toUpperCase()}</button>
           </div>
-          <main>{children}</main>
+          <main><PageHelp path={path} />{children}</main>
         </div>
         <nav className="tabbar" aria-label="Main buttons">{TABS.map(link)}<button type="button" onClick={() => setWin("menu")}><Icon name="menu" />More</button></nav>
       </div>
@@ -171,15 +167,14 @@ function Desk({ ws, all, children }: { ws: Workspace; all: Workspace[]; children
         <div className="stack">
           <div className="row between"><h2>Settings</h2><button type="button" className="btn" onClick={close}><Icon name="close" />Close</button></div>
           <label>Business you are looking at{picker("business-settings")}</label>
-          <form action={addBusiness} className="stack card">
-            <label>Add another business<input id="new-business" name="name" maxLength={40} required placeholder="Business name" /></label>
-            <button className="btn go"><Icon name="plus" />Add business</button>
-          </form>
+          <NewBusiness onDone={close} />
+          <Samples ws={ws} edit={edit} />
+          <div className="card stack"><div><h2>Your account</h2><p className="dim" style={{ overflowWrap: "anywhere" }}>{user.name}, {user.email}</p></div><button type="button" className="btn" onClick={logOut}><Icon name="back" />Log out</button></div>
           <p className="dim">{NOTE}</p>
-          <ResetButton onReset={() => { close(); reset(); router.push("/"); }} />
         </div>
       </Modal>}
       {lead && open && <LeadDialog key={lead.id + open.mode} lead={lead} start={open.mode} onClose={() => setOpen(null)} />}
+      {trouble && <div className="trouble" role="alert"><span>{TROUBLE[trouble]}</span>{trouble !== "offline" && <button type="button" className="btn" onClick={clearTrouble}>Okay</button>}</div>}
       <div ref={toastBox} className="toast" role="status" popover="manual" />
     </DeskContext.Provider>
   );
@@ -191,13 +186,16 @@ function Modal({ label, className, onClose, children }: { label: string; classNa
   return <dialog ref={box} className={className} aria-label={label} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()}>{children}</dialog>;
 }
 
-function ResetButton({ onReset }: { onReset: () => void }) {
+/** Made-up people help on the first day. After that the owner takes them out with one press. */
+function Samples({ ws, edit }: { ws: Workspace; edit: Desk["edit"] }) {
   const [sure, setSure] = useState(false);
-  if (!sure) return <button type="button" className="btn plain" onClick={() => setSure(true)}><Icon name="again" />Start the demo again</button>;
+  const count = ws.leads.filter((l) => l.sample).length;
+  if (!count) return null;
   return (
     <div className="card stack">
-      <p><b>Clear everything you typed?</b> The sample data comes back.</p>
-      <div className="row"><button type="button" className="btn go" onClick={onReset}>Yes, clear it</button><button type="button" className="btn" onClick={() => setSure(false)}>No, keep it</button></div>
+      <div><h2>Made-up people</h2><p className="dim">{count} people in your list are not real.</p></div>
+      {sure ? <><p><b>Remove all {count}?</b> Your real people stay.</p><div className="row"><button type="button" className="btn go" onClick={() => edit((w) => { w.leads = w.leads.filter((l) => !l.sample); })}>Yes, remove them</button><button type="button" className="btn" onClick={() => setSure(false)}>No, keep them</button></div></>
+        : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" />Remove made-up people</button>}
     </div>
   );
 }

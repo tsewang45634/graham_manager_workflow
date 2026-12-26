@@ -43,7 +43,7 @@ export default function Marketing() {
   function approve() {
     edit((w) => { w.approved[piece] = true; w.done = { setup: true, offer: true }; });
     const next = PIECES.find((p) => p.id !== piece && !ws.approved[p.id]);
-    toast(next ? `Approved. Now check the ${next.name}.` : "All approved. Your page is live in this demo.");
+    toast(next ? `Approved. Now check the ${next.name}.` : "All approved. Your page is open now.");
     if (next) show(next.id);
     window.scrollTo(0, 0);
   }
@@ -77,10 +77,10 @@ export default function Marketing() {
           <p className="small dim">{approved ? "If you change the words, you approve it again." : "Nothing goes public until you approve it."}</p>
         </>}
       </div>
-      {piece === "page" && <div className="phone first"><div className="scr"><BuyerFlow ws={ws} still /></div></div>}
+      {piece === "page" && <div className="phone first"><div className="scr"><BuyerFlow ws={ws} /></div></div>}
       {piece === "ad" && <div className="ad first"><header><b>{ws.business.name}</b><br /><span className="small" style={{ background: "none", padding: 0, color: "#5c6066" }}>Sponsored</span></header><p style={{ whiteSpace: "pre-line" }}>{copyOf(ws, "ad")}</p><div className="art"><Building /></div><footer><b>{copyOf(ws, "head", "en")}</b><span>Book now</span></footer></div>}
       {piece === "reel" && <div className="art reel first"><Scene /><div className="dots">{SCENES.map((_, i) => <i key={i} className={i <= frame ? "on" : ""} />)}</div><p>{copyOf(ws, `r${frame}` as Field)}</p></div>}
     </div>
-    <div className="foot"><Link className="btn plain" href="/offer"><Icon name="back" />Back</Link>{live && <Link className="btn go big" href="/buyer">Next: try it as a buyer<Icon name="next" /></Link>}</div>
+    <div className="foot"><Link className="btn plain" href="/offer"><Icon name="back" />Back</Link>{live && <Link className="btn go big" href="/buyer">Next: test my page<Icon name="next" /></Link>}</div>
   </>;
 }

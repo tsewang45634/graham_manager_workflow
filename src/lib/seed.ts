@@ -1,5 +1,5 @@
 import { LOST_REASONS, ONBOARDING } from "./leads";
-import type { AppState, EventType, Lead, Source, Stage, Want, Workspace } from "./types";
+import type { EventType, Lead, Source, Stage, Want, Workspace } from "./types";
 
 /* name, wants, bedrooms, source, events, stage, days ago, [visit in days, hour], lost reason */
 type Row = [string, Want, number, Source, string, Stage, number, ([number, number] | null)?, number?];
@@ -30,12 +30,10 @@ const ROWS: Row[] = [
 
 export const slugify = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "business";
 
-export function emptyWorkspace(id: string, name: string, others: Pick<Workspace, "slug">[]): Workspace {
-  const base = slugify(name);
-  let slug = base;
-  for (let n = 2; others.some((w) => w.slug === slug); n++) slug = `${base}-${n}`;
+/** The server changes the slug when another business already uses it. */
+export function emptyWorkspace(id: string, name: string): Workspace {
   return {
-    id, slug,
+    id, slug: slugify(name),
     business: { name, about: "", area: "Kathmandu", buy: "Rs 1.2 crore", rent: "Rs 35,000 a month" },
     features: [0, 3], lang: "en", offer: 0,
     approved: { page: false, ad: false, reel: false }, edits: {},
@@ -60,7 +58,7 @@ function seedLead([name, want, bedrooms, source, events, stage, age, visit, lost
   let visitAt: Date | null = null;
   if (visit) { visitAt = new Date(now); visitAt.setDate(visitAt.getDate() + visit[0]); visitAt.setHours(visit[1], 0, 0, 0); }
   return {
-    id: `sample-${i}`, name, phone: `98XXXXXX${10 + i * 3}`, want, bedrooms, source, createdAt: at, stage,
+    id: "", name, phone: `98XXXXXX${10 + i * 3}`, want, bedrooms, source, createdAt: at, stage,
     events: events.split(" ").map((type) => ({ type: type as EventType, at })),
     visit: visitAt && { at: visitAt.toISOString(), missed: false },
     lostReason: lost === undefined ? null : LOST_REASONS[lost],
@@ -68,10 +66,5 @@ function seedLead([name, want, bedrooms, source, events, stage, age, visit, lost
   };
 }
 
-export function seedState(now = new Date()): AppState {
-  const ws = emptyWorkspace("sample", "Dhoka Homes", []);
-  ws.business = { name: "Dhoka Homes", about: "We sell and rent new apartments. 1, 2 and 3 bedrooms, ready to move in.", area: "Bhaisepati, Lalitpur", buy: "Rs 1.6 crore", rent: "Rs 45,000 a month" };
-  ws.features = [0, 1, 3, 5];
-  ws.leads = ROWS.map((row, i) => seedLead(row, i, now));
-  return { version: 1, startedAt: now.toISOString(), currentId: ws.id, workspaces: [ws] };
-}
+/** Made-up people to try the app with. They are marked, so the owner can take them out again. */
+export const sampleLeads = (newId: () => string, now = new Date()): Lead[] => ROWS.map((row, i) => ({ ...seedLead(row, i, now), id: newId(), sample: true }));

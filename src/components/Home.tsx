@@ -7,7 +7,7 @@ import { latestActivity } from "@/lib/leads";
 import { nextSetupStep } from "@/lib/offers";
 import { bandOf, EVENTS, isOpen } from "@/lib/scoring";
 import type { ChartType, GroupBy, Metric, Widget, Workspace } from "@/lib/types";
-import { CHARTS, DEFAULT_WIDGETS, fitWidget, groupsFor, METRICS, RANGES, type Range } from "@/lib/widgets";
+import { CHARTS, DEFAULT_WIDGETS, explain, fitWidget, groupsFor, METRICS, RANGES, type Range } from "@/lib/widgets";
 import { Chart } from "./Chart";
 import { Icon } from "./Icon";
 import { useDesk } from "./Shell";
@@ -18,15 +18,15 @@ function nextTask(ws: Workspace) {
     setup: { title: "Tell us about your business", text: "Step 1 of 3. It takes about two minutes.", href: "/setup", button: "Start" },
     offer: { title: "Pick your offer", text: "Step 2 of 3. The AI has three ideas for you.", href: "/offer", button: "See the ideas" },
     marketing: { title: "Check your ads", text: "Step 3 of 3. Approve the page, the ad and the reel.", href: "/marketing", button: "Check my ads" },
-    live: call ? { title: `Call ${call} ${call === 1 ? "person" : "people"} now`, text: "They are Hot, so they are most likely to buy.", href: "/leads", button: "See who to call" }
-      : { title: "Try your page as a buyer", text: "Fill in the form and see the lead arrive.", href: "/buyer", button: "Try it" },
+    live: call ? { title: `Call ${call} ${call === 1 ? "person" : "people"} now`, text: "They are Hot. That means they are most likely to say yes.", href: "/leads", button: "See who to call" }
+      : { title: "Test your page", text: "Pretend you are a customer and see what happens.", href: "/buyer", button: "Test it" },
   }[nextSetupStep(ws)];
 }
 
 /** Where the arrow on a card takes the owner. */
 const OPENS: Record<Metric, { href: string; label: string }> = {
-  leads: { href: "/leads", label: "See my leads" }, hot: { href: "/leads", label: "See who to call" }, booked: { href: "/visits", label: "See my visits" },
-  won: { href: "/pipeline", label: "See every step" }, lost: { href: "/reports", label: "See why" },
+  leads: { href: "/leads", label: "See all people" }, hot: { href: "/leads", label: "See who to call" }, booked: { href: "/visits", label: "See my visits" },
+  won: { href: "/pipeline", label: "See each step" }, lost: { href: "/reports", label: "See why" },
 };
 
 /** What just happened and what comes next. */
@@ -37,11 +37,11 @@ function Side({ ws }: { ws: Workspace }) {
   return (
     <aside className="side" aria-label="Latest">
       <section className="card">
-        <header><h2>Latest activity</h2><Link className="open" href="/leads" aria-label="See my leads" title="See my leads"><Icon name="arrow" /></Link></header>
+        <header><h2>What just happened</h2><Link className="open" href="/leads" aria-label="See all people" title="See all people"><Icon name="arrow" /></Link></header>
         {latest.length ? <ul className="feed">{latest.map(({ lead, event }) => {
           const { label, points } = EVENTS[event.type];
           return <li key={lead.id}><button type="button" onClick={() => openLead(lead.id)}><i className={bandOf(lead).toLowerCase()}>{lead.name[0]}</i><span><b>{lead.name}</b><small>{label}, {agoLabel(event.at)}</small></span><em className={points > 0 ? "plus" : "minus"}>{points > 0 ? "+" : "−"}{Math.abs(points)}</em></button></li>;
-        })}</ul> : <p className="dim">Nothing yet. New people show here.</p>}
+        })}</ul> : <p className="dim">Nothing yet. New people will show here.</p>}
       </section>
       <section className="card">
         <header><h2>Next visits</h2><Link className="open" href="/visits" aria-label="See my visits" title="See my visits"><Icon name="arrow" /></Link></header>
@@ -50,7 +50,7 @@ function Side({ ws }: { ws: Workspace }) {
         ))}</ul> : <p className="dim">No visits booked yet.</p>}
       </section>
       <section className="card stack">
-        <h2>Download your leads</h2><p className="dim">Open the list in Excel or Google Sheets.</p>
+        <h2>Download your list</h2><p className="dim">Open the list in Excel or Google Sheets.</p>
         <button type="button" className="btn" disabled={!ws.leads.length} onClick={() => { downloadLeads(ws); toast("Your list is downloaded."); }}><Icon name="download" />Download</button>
       </section>
     </aside>
@@ -75,7 +75,7 @@ export function Home() {
 
   const start = () => setDraft(saved);
   const stop = () => { setDraft(null); setPicked(null); };
-  const save = () => { edit((w) => { w.widgets = widgets; }); stop(); toast("Your dashboard is saved."); };
+  const save = () => { edit((w) => { w.widgets = widgets; }); stop(); toast("Your cards are saved."); };
   const change = (part: Partial<Widget>) => setDraft(widgets.map((w) => (w.id === picked ? fitWidget({ ...w, ...part }) : w)));
   function add() {
     const id = crypto.randomUUID();
@@ -95,8 +95,8 @@ export function Home() {
 
     <div className="bar">
       {editing ? <h2>Press a card to change it</h2> : <nav className="quick" aria-label="Quick buttons">
-        <Link className="btn" href="/leads"><Icon name="people" />My leads</Link><Link className="btn" href="/visits"><Icon name="calendar" />My visits</Link>
-        <Link className="btn" href="/marketing"><Icon name="ads" />My ads</Link><Link className="btn" href="/buyer"><Icon name="phone" />Try as a buyer</Link>
+        <Link className="btn" href="/leads"><Icon name="people" />People</Link><Link className="btn" href="/visits"><Icon name="calendar" />My visits</Link>
+        <Link className="btn" href="/marketing"><Icon name="ads" />My ads</Link><Link className="btn" href="/buyer"><Icon name="phone" />Test my page</Link>
       </nav>}
       <label><span className="hidden">Dates</span><select id="range" value={range} onChange={(e) => setRange(Number(e.target.value) as Range)}>{RANGES.map((r) => <option key={r} value={r}>Last {r} days</option>)}</select></label>
       {editing ? <>
@@ -104,7 +104,7 @@ export function Home() {
         <button type="button" className="btn" onClick={() => { setDraft(DEFAULT_WIDGETS); setPicked(null); }}><Icon name="again" />Standard cards</button>
         <button type="button" className="btn" onClick={stop}>Cancel</button>
         <button type="button" className="btn go" onClick={save}><Icon name="check" />Save changes</button>
-      </> : <button type="button" className="btn" onClick={start}><Icon name="edit" />Change dashboard</button>}
+      </> : <button type="button" className="btn" onClick={start}><Icon name="edit" />Change my cards</button>}
     </div>
 
     <div className={`dash${widget ? " editing" : editing ? " alone" : ""}`}>
@@ -114,10 +114,11 @@ export function Home() {
             <header><h2>{w.title}</h2>{editing
               ? <button type="button" className="open" title="Change this card" aria-label={`Change ${w.title}`} onClick={(e) => { e.stopPropagation(); setPicked(w.id); }}><Icon name="edit" /></button>
               : <Link className="open" href={OPENS[w.metric].href} title={OPENS[w.metric].label} aria-label={`${w.title}: ${OPENS[w.metric].label}`}><Icon name="arrow" /></Link>}</header>
+            {w.type !== "number" && <p className="say">{explain(ws.leads, w, range)}</p>}
             <Chart key={w.type} widget={w} leads={ws.leads} range={range} />
           </section>
         ))}
-      </div>{!widgets.length && <p className="card">No charts here. Press “{editing ? "Add a chart" : "Change dashboard"}”.</p>}</div>
+      </div>{!widgets.length && <p className="card">No charts here. Press “{editing ? "Add a chart" : "Change my cards"}”.</p>}</div>
 
       {!editing && <Side ws={ws} />}
       {widget && <aside className="panel" aria-label="Change this card">
@@ -126,7 +127,7 @@ export function Home() {
           <fieldset><legend>How should it look?</legend><div className="types">{CHARTS.map((c) => <button type="button" className="btn" key={c.id} aria-pressed={widget.type === c.id} onClick={() => change({ type: c.id as ChartType })}><Icon name={c.id} />{c.label}</button>)}</div></fieldset>
           <label>Title<input id="widget-title" maxLength={50} value={widget.title} onChange={(e) => change({ title: e.target.value })} /></label>
           <label>What to count<select id="widget-metric" value={widget.metric} onChange={(e) => change({ metric: e.target.value as Metric })}>{METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
-          {widget.type !== "number" && <label>Split it by<select id="widget-by" value={widget.by} onChange={(e) => change({ by: e.target.value as GroupBy })}>{groupsFor(widget.type).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>}
+          {widget.type !== "number" && <label>Show it by<select id="widget-by" value={widget.by} onChange={(e) => change({ by: e.target.value as GroupBy })}>{groupsFor(widget.type).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>}
           {widget.type === "line" && <label>Compare with<select id="widget-vs" value={widget.vs ?? ""} onChange={(e) => change({ vs: (e.target.value || undefined) as Metric | undefined })}><option value="">Nothing</option>{METRICS.filter((m) => m.id !== widget.metric).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>}
           {widget.type !== "number" && <label className="check"><input id="widget-wide" type="checkbox" checked={!!widget.wide} onChange={(e) => change({ wide: e.target.checked })} />Make this card wide</label>}
           <div className="pair" style={{ gridTemplateColumns: "1fr 1fr", gap: 10 }}>

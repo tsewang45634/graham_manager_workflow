@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { addByHand, addEvent, advice, checkForm, cleanPhone, fillTemplate, followUpPlan, latestActivity, realPhone, report, setStage, submitForm, toCsv, type FormInput } from "./leads";
 import { bandOf, scoreOf } from "./scoring";
 import { nextSetupStep } from "./offers";
-import { emptyWorkspace, seedState } from "./seed";
+import { emptyWorkspace, sampleLeads } from "./seed";
 import type { EventType, Lead } from "./types";
 
 const now = new Date("2026-06-10T06:00:00Z");
 const form: FormInput = { name: "Test Buyer", phone: "9800000000", want: "Buy", when: "soon", agree: true };
 const lead = (...types: EventType[]) => ({ events: types.map((type) => ({ type, at: "" })) });
-const send = (ws = emptyWorkspace("a", "Test Homes", []), f: Partial<FormInput> = {}) => ({ ws, ...submitForm(ws, { ...form, ...f }, { source: "facebook", sawPrices: false, id: "x" + ws.leads.length, now }) });
+const send = (ws = emptyWorkspace("a", "Test Homes"), f: Partial<FormInput> = {}) => ({ ws, ...submitForm(ws, { ...form, ...f }, { source: "facebook", sawPrices: false, id: "x" + ws.leads.length, now }) });
 
 describe("scoring", () => {
   it("uses the agreed bands", () => {
@@ -26,7 +26,7 @@ describe("scoring", () => {
 describe("adding a person by hand", () => {
   const input = { name: "Hand Made", phone: "9811111111", want: "Rent", bedrooms: 2, source: "referral", soon: true, talked: true } as const;
   it("scores what the owner ticked, and does not add a number twice", () => {
-    const ws = emptyWorkspace("a", "Test Homes", []);
+    const ws = emptyWorkspace("a", "Test Homes");
     const first = addByHand(ws, input, "one", now);
     if ("problem" in first) throw new Error(first.problem);
     expect([scoreOf(first.lead), bandOf(first.lead), first.lead.stage]).toEqual([35, "Warm", "contacted"]);
@@ -35,7 +35,7 @@ describe("adding a person by hand", () => {
     expect(latestActivity(ws.leads, 5)[0].event.type).toBe("replied");
   });
   it("asks for a name and a real number", () => {
-    const ws = emptyWorkspace("a", "Test Homes", []);
+    const ws = emptyWorkspace("a", "Test Homes");
     expect(addByHand(ws, { ...input, name: " " }, "one", now)).toHaveProperty("problem");
     expect(addByHand(ws, { ...input, phone: "123" }, "one", now)).toHaveProperty("problem");
     expect(ws.leads).toHaveLength(0);
@@ -83,7 +83,7 @@ describe("stages", () => {
 });
 
 describe("follow-ups", () => {
-  const rules = emptyWorkspace("a", "A", []).followUps;
+  const rules = emptyWorkspace("a", "A").followUps;
   it("sends by day and skips rules that are off", () => {
     const { lead: l } = send();
     const plan = followUpPlan(l, rules.map((r) => ({ ...r, on: r.day !== 1 })), new Date(+now + 4 * 86_400_000));
@@ -100,23 +100,13 @@ describe("follow-ups", () => {
 });
 
 describe("workspaces, reports and export", () => {
-  it("keeps the leads of each business apart", () => {
-    const state = seedState(now);
-    const other = emptyWorkspace("b", "Other Homes", state.workspaces);
-    const before = state.workspaces[0].leads.length;
-    send(other);
-    expect(state.workspaces[0].leads).toHaveLength(before);
-    expect(other.leads).toHaveLength(1);
-  });
-  it("gives each business its own link", () => {
-    const a = emptyWorkspace("a", "Same Name", []);
-    expect(a.slug).toBe("same-name");
-    expect(emptyWorkspace("b", "Same Name", [a]).slug).toBe("same-name-2");
-    expect(emptyWorkspace("c", "घर", []).slug).toBe("business");
+  it("makes a web address from the name", () => {
+    expect(emptyWorkspace("a", "Same Name!").slug).toBe("same-name");
+    expect(emptyWorkspace("c", "घर").slug).toBe("business");
   });
   it("works with no leads, and with sample leads", () => {
     expect(report([])).toMatchObject({ total: 0, best: null });
-    const r = report(seedState(now).workspaces[0].leads);
+    const r = report(sampleLeads(() => "x", now));
     expect(r.total).toBeGreaterThanOrEqual(r.engaged);
     expect(r.engaged).toBeGreaterThanOrEqual(r.booked);
     expect(r.booked).toBeGreaterThanOrEqual(r.won);
@@ -131,14 +121,14 @@ describe("workspaces, reports and export", () => {
 describe("guidance", () => {
   it("says what to do with a lead", () => {
     const { lead: l } = send();
-    expect(advice(l)).toMatch(/We send messages/);
+    expect(advice(l)).toMatch(/We send them messages/);
     addEvent(l, "clicked");
     expect(advice(l)).toBe("Call them now");
     setStage(l, "booked", { visitAt: now });
     expect(advice(l)).toMatch(/visit/);
   });
   it("walks the owner through set up in order", () => {
-    const ws = emptyWorkspace("a", "A", []);
+    const ws = emptyWorkspace("a", "A");
     expect(nextSetupStep(ws)).toBe("setup");
     ws.done = { setup: true };
     expect(nextSetupStep(ws)).toBe("offer");

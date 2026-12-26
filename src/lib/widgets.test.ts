@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { seedState } from "./seed";
-import { DEFAULT_WIDGETS, fitWidget, countBefore, GROUPS, METRICS, RANGES, stackData, ticks, widgetData } from "./widgets";
+import { sampleLeads } from "./seed";
+import { DEFAULT_WIDGETS, fitWidget, countBefore, explain, GROUPS, METRICS, RANGES, stackData, ticks, widgetData } from "./widgets";
 
 const now = new Date(2026, 5, 10, 12);
-const leads = seedState(now).workspaces[0].leads;
+const leads = sampleLeads(() => "x", now);
 
 describe("dashboard charts", () => {
   it("adds up to the same total however you group it", () => {
@@ -28,6 +28,13 @@ describe("dashboard charts", () => {
     const upTo = (n: number) => leads.filter((l) => +now - +new Date(l.createdAt) < n * 86_400_000).length;
     expect(countBefore(leads, "leads", 7, now)).toBe(upTo(14) - upTo(7));
     expect(countBefore(leads, "leads", 90, now)).toBe(0);
+  });
+  it("says in words what the chart shows", () => {
+    const w = { id: "x", type: "bar", title: "", metric: "leads", by: "source" } as const;
+    expect(explain(leads, w, 90, now)).toBe("Biggest: Facebook ad, with 10 of 22 people.");
+    expect(explain(leads, { ...w, by: "time" }, 30, now)).toBe("Last 15 days: 17 people. The 15 days before: 5.");
+    expect(explain(leads, { ...w, by: "band" }, 90, now)).toBe("5 people are Hot. Call them first.");
+    expect(explain([], w, 90, now)).toBe("");
   });
   it("fixes charts that cannot show the chosen data", () => {
     const w = DEFAULT_WIDGETS[0];

@@ -5,18 +5,18 @@ export const LOST_REASONS = ["Price too high", "Bank loan refused", "Chose anoth
 export const ONBOARDING = ["Agreement signed", "Deposit received", "Papers collected", "Keys handed over", "Asked for a review and a referral"];
 export const STAGES: { id: Stage; label: string }[] = [
   { id: "new", label: "New" },
-  { id: "contacted", label: "Contacted" },
+  { id: "contacted", label: "Talked" },
   { id: "booked", label: "Visit booked" },
-  { id: "won", label: "Won" },
-  { id: "lost", label: "Lost" },
+  { id: "won", label: "Said yes" },
+  { id: "lost", label: "Said no" },
 ];
 /** Ad spend is sample data until real ad accounts are connected. */
 export const SOURCES: { id: Source; label: string; spend: number }[] = [
   { id: "facebook", label: "Facebook ad", spend: 14400 },
   { id: "instagram", label: "Instagram reel", spend: 9600 },
   { id: "google", label: "Google search", spend: 8000 },
-  { id: "referral", label: "Referral", spend: 0 },
-  { id: "direct", label: "Direct link", spend: 0 },
+  { id: "referral", label: "A friend", spend: 0 },
+  { id: "direct", label: "Other", spend: 0 },
 ];
 export const sourceLabel = (id: Source) => SOURCES.find((s) => s.id === id)!.label;
 export const toSource = (value: string | null): Source => SOURCES.find((s) => s.id === value)?.id ?? "direct";
@@ -172,12 +172,12 @@ export function toCsv(leads: Lead[]) {
 /** One short sentence: what should the team do with this lead now? */
 export function advice(lead: Lead): string {
   if (lead.stage === "won") return `${lead.onboarding.filter(Boolean).length} of ${lead.onboarding.length} welcome steps done`;
-  if (lead.stage === "lost") return `Lost: ${lead.lostReason?.toLowerCase()}`;
+  if (lead.stage === "lost") return `Said no: ${lead.lostReason?.toLowerCase()}`;
   if (lead.visit) return "Get ready for the visit";
   if (bandOf(lead) === "Hot") return "Call them now";
   if (has(lead, "bounced")) return "Check the phone and email";
   if (has(lead, "replied")) return "They wrote back. Answer them";
-  return bandOf(lead) === "Cold" ? "Nothing to do. We message them every month" : "Nothing to do. We send messages for you";
+  return bandOf(lead) === "Cold" ? "No work for you. We message them every month" : "No work for you. We send them messages";
 }
 
 /** Sample people have no real number, and the demo buyer uses a made-up one. */

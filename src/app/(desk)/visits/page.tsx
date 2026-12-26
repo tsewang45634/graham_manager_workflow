@@ -11,8 +11,8 @@ export default function Visits() {
   const visits = ws.leads.flatMap((l) => (l.visit ? [{ lead: l, visit: l.visit }] : [])).sort((a, b) => +new Date(a.visit.at) - +new Date(b.visit.at));
   const change = (id: string, fn: (l: Lead) => void) => edit((w) => { const l = w.leads.find((x) => x.id === id); if (l) fn(l); });
   return <>
-    <Head title={`${visits.length} visit${visits.length === 1 ? "" : "s"} booked`} text="We remind each person 24 hours and 1 hour before. After the visit, press what happened." />
-    {!visits.length && <div className="next"><div><h2>No visits yet</h2><p>Call a lead and book a time.</p></div><Link className="btn go big" href="/leads">See my leads<Icon name="next" /></Link></div>}
+    <Head title={`${visits.length} visit${visits.length === 1 ? "" : "s"} booked`} text="People who will come to see a home. After the visit, tell us what happened." />
+    {!visits.length && <div className="next"><div><h2>No visits yet</h2><p>Call a person and book a time.</p></div><Link className="btn go big" href="/leads">See who to call<Icon name="next" /></Link></div>}
     {visits.map(({ lead, visit }) => (
       <article className="person" key={lead.id}>
         <div>

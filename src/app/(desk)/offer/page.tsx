@@ -12,7 +12,7 @@ export default function OfferPage() {
   const offer = OFFERS[ws.offer];
   return <>
     <Steps ws={ws} at="/offer" />
-    <Head title="Pick one offer" text="An offer is the reason people contact you. The AI has three ideas." />
+    <Head title="Pick one offer" text="An offer is a good reason to call you, like a free ride. The AI has three ideas." />
     <div className="offers">{OFFERS.map((o, i) => {
       const on = ws.offer === i;
       return (
@@ -23,7 +23,7 @@ export default function OfferPage() {
         </section>
       );
     })}</div>
-    <section className="card stack"><h2>This offer is for {offer.who}</h2><dl className="pair">{offer.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
+    <section className="card stack"><h2>Best for {offer.who}</h2><dl className="pair">{offer.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
     <div className="foot">
       <Link className="btn plain" href="/setup"><Icon name="back" />Back</Link>
       <button type="button" className="btn go big" onClick={() => { edit((w) => { w.done = { ...w.done, setup: true, offer: true }; }); router.push("/marketing"); }}>Next: check the ads<Icon name="next" /></button>

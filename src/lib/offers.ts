@@ -147,7 +147,7 @@ const LOCAL: Field[] = ["head", "sub", "cta"];
 export const editKey = (offer: number, field: Field, lang: Lang) => `${offer}.${field}.${LOCAL.includes(field) ? lang : "en"}`;
 
 /** The owner's wording if there is one, otherwise the AI's. */
-export function copyOf(ws: Workspace, field: Field, lang: Lang = ws.lang): string {
+export function copyOf(ws: Pick<Workspace, "lang" | "edits" | "offer" | "business">, field: Field, lang: Lang = ws.lang): string {
   const edited = ws.edits[editKey(ws.offer, field, lang)];
   if (edited !== undefined) return edited;
   const o = OFFERS[ws.offer];
@@ -160,7 +160,7 @@ export function copyOf(ws: Workspace, field: Field, lang: Lang = ws.lang): strin
   }
 }
 
-export const isLive = (ws: Workspace) => ws.approved.page && ws.approved.ad && ws.approved.reel;
+export const isLive = (ws: Pick<Workspace, "approved">) => ws.approved.page && ws.approved.ad && ws.approved.reel;
 
 export type SetupStep = "setup" | "offer" | "marketing" | "live";
 export function nextSetupStep(ws: Workspace): SetupStep {

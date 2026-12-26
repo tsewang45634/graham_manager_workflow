@@ -39,7 +39,7 @@ export function Steps({ ws, at }: { ws: Workspace; at: "/setup" | "/offer" | "/m
     { href: "/setup", label: "Your business", done: live || ws.done?.setup },
     { href: "/offer", label: "Pick an offer", done: live || ws.done?.offer },
     { href: "/marketing", label: "Check the ads", done: live },
-    { href: "/buyer", label: "Try it", done: false },
+    { href: "/buyer", label: "Test it", done: false },
   ];
   return (
     <nav className="steps" aria-label="Set up steps">

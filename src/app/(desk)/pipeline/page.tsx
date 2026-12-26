@@ -21,7 +21,7 @@ export default function Pipeline() {
   }
 
   return <>
-    <Head title="Your leads, step by step" text="Drag a person to the next step, or choose the step on the card."><LeadViews at="/pipeline" /></Head>
+    <Head title="Each person, step by step" text="Move each person to the right as they get closer to yes."><LeadViews at="/pipeline" /></Head>
     <div className="board">{STAGES.map(({ id, label }) => {
       const own = ws.leads.filter((l) => l.stage === id).sort(byPriority);
       return (

@@ -9,7 +9,7 @@ import { LeadActions } from "./LeadActions";
 import { BandTag, Meter, ScoreList, Slots } from "./parts";
 import { useDesk } from "./Shell";
 
-export type LeadMode = "view" | "book" | "lost";
+export type LeadMode = "view" | "book" | "lost" | "delete";
 
 export function LeadDialog({ lead, start, onClose }: { lead: Lead; start: LeadMode; onClose: () => void }) {
   const { ws, edit, toast } = useDesk();
@@ -36,9 +36,13 @@ export function LeadDialog({ lead, start, onClose }: { lead: Lead; start: LeadMo
       </div>
 
       {mode === "lost" && <div className="card stack" style={{ marginBlock: 18 }}>
-        <h2>Why did we lose them?</h2>
+        <h2>Why did they say no?</h2>
         <div className="actions" style={{ margin: 0 }}>{LOST_REASONS.map((reason) => <button type="button" className="btn" key={reason} onClick={() => { change((l) => setStage(l, "lost", { reason })); setMode("view"); toast("Saved. They now get monthly messages."); }}>{reason}</button>)}</div>
         <div>{back}</div>
+      </div>}
+      {mode === "delete" && <div className="card stack" style={{ marginBlock: 18 }}>
+        <h2>Delete {lead.name}?</h2><p>Their number, notes and visit are deleted too. You cannot get them back.</p>
+        <div className="row"><button type="button" className="btn go" onClick={() => { edit((w) => { w.leads = w.leads.filter((l) => l.id !== lead.id); }); onClose(); toast(`${lead.name} is deleted.`); }}><Icon name="trash" />Yes, delete</button>{back}</div>
       </div>}
       {mode === "book" && <div className="card stack" style={{ marginBlock: 18 }}>
         <h2>Pick a time for the visit</h2>
@@ -48,17 +52,17 @@ export function LeadDialog({ lead, start, onClose }: { lead: Lead; start: LeadMo
       {mode === "view" && (open ? <div className="actions">
         <LeadActions lead={lead} />
         <button type="button" className="btn" onClick={() => setMode("book")}><Icon name="calendar" />{lead.visit ? "Change time" : "Book visit"}</button>
-        <button type="button" className="btn ok" onClick={() => { change((l) => setStage(l, "won")); toast("Well done! Now welcome the new customer."); }}><Icon name="check" />They bought</button>
-        <button type="button" className="btn plain" onClick={() => setMode("lost")}><Icon name="close" />Not buying</button>
-      </div> : <div className="actions"><button type="button" className="btn" onClick={() => change((l) => setStage(l, "contacted"))}><Icon name="again" />Open this lead again</button></div>)}
+        <button type="button" className="btn ok" onClick={() => { change((l) => setStage(l, "won")); toast("Well done! Now welcome the new customer."); }}><Icon name="check" />They said yes</button>
+        <button type="button" className="btn plain" onClick={() => setMode("lost")}><Icon name="close" />They said no</button>
+      </div> : <div className="actions"><button type="button" className="btn" onClick={() => change((l) => setStage(l, "contacted"))}><Icon name="again" />They are interested again</button></div>)}
 
       <div className="two">
         <div className="stack">
           <div className="card stack">
-            <div className="row"><span className="big-n">{scoreOf(lead)}</span>{open ? <BandTag band={bandOf(lead)} /> : <span className={`tag ${lead.stage === "won" ? "ok" : "cold"}`}>{lead.stage === "won" ? "Customer" : "Lost"}</span>}</div>
+            <div className="row"><span className="big-n">{scoreOf(lead)}</span><span className="dim">points</span>{open ? <BandTag band={bandOf(lead)} /> : <span className={`tag ${lead.stage === "won" ? "ok" : "cold"}`}>{lead.stage === "won" ? "Customer" : "Said no"}</span>}</div>
             <p><b>{advice(lead)}</b></p>
             <Meter lead={lead} />
-            <h2>Where the points come from</h2>
+            <h2>Why they have these points</h2>
             <ScoreList lead={lead} />
           </div>
         </div>
@@ -81,6 +85,7 @@ export function LeadDialog({ lead, start, onClose }: { lead: Lead; start: LeadMo
             <label>Write a note<input id="note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <button className="btn" disabled={!note.trim()}>Save note</button>
           </form>
+          {mode === "view" && <button type="button" className="btn plain" onClick={() => { setMode("delete"); box.current?.scrollTo(0, 0); }}><Icon name="trash" />Delete this person</button>}
         </div>
       </div>
     </dialog>

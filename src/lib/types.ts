@@ -26,6 +26,8 @@ export interface Lead {
   lostReason: string | null;
   onboarding: boolean[];
   notes: Note[];
+  /** A made-up person to try the app with. */
+  sample?: boolean;
 }
 
 export interface Business { name: string; about: string; area: string; buy: string; rent: string }
@@ -64,4 +66,11 @@ export interface Workspace {
   leads: Lead[];
 }
 
-export interface AppState { version: 1; startedAt?: string; currentId: string; workspaces: Workspace[] }
+/** What the screens work with. The businesses come from the database. The rest stays in this browser. */
+export interface AppState {
+  user: { id: string; name: string; email: string };
+  currentId: string;
+  /** Pages where the owner opened or closed the help. Other pages use the default. */
+  help: Record<string, boolean>;
+  workspaces: Workspace[];
+}

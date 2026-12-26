@@ -49,7 +49,7 @@ export function Chart({ widget, leads, range }: { widget: Widget; leads: Lead[];
           : width > 0 && (widget.type === "line" ? <Line {...props} label={metric} vs={vs} /> : stack ? <Stacked stack={stack} width={width} tip={setTip} /> : widget.type === "bar" ? <Columns {...props} /> : <Rows {...props} />)}
         {tip && <div className="tip" style={{ left: Math.min(Math.max(tip.x, 78), width - 78), top: tip.y }}>
           <span>{tip.title}</span>
-          {tip.rows.map((r) => <span key={r.label ?? "value"}>{r.color && <i style={{ background: paint(r.color) }} />}<b>{r.value}</b>{r.label}</span>)}
+          {tip.rows.map((r) => <span key={r.label ?? "value"}>{r.color !== undefined && <i style={{ background: paint(r.color) }} />}<b>{r.value}</b>{r.label}</span>)}
         </div>}
       </div>
       <div className="hidden">{table}</div>

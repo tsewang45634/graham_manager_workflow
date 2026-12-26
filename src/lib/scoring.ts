@@ -3,14 +3,14 @@ import type { Band, EventType, Lead } from "./types";
 /** Starting points from the Grahak Manager plan. Change them here only. */
 export const EVENTS: Record<EventType, { label: string; points: number }> = {
   form: { label: "Filled in the form", points: 10 },
-  match: { label: "Matches the ideal customer", points: 15 },
-  opened: { label: "Opened the message", points: 5 },
+  match: { label: "Good match for your homes", points: 15 },
+  opened: { label: "Read the message", points: 5 },
   replied: { label: "Replied to us", points: 20 },
   prices: { label: "Looked at prices", points: 15 },
-  clicked: { label: "Clicked the booking link", points: 20 },
+  clicked: { label: "Looked at visit times", points: 20 },
   booked: { label: "Booked a visit", points: 40 },
   silent: { label: "No reply for 7 days", points: -10 },
-  bounced: { label: "Email bounced", points: -20 },
+  bounced: { label: "Our message did not arrive", points: -20 },
 };
 
 export const HOT_FROM = 50;

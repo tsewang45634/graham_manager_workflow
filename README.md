@@ -17,7 +17,7 @@ Open http://localhost:3000.
 | --- | --- |
 | `npm run dev` | Starts the app while you work on it |
 | `npm run build` then `npm start` | Runs the finished version |
-| `npm test` | Checks the lead rules |
+| `npm test` | Checks the rules and the database |
 | `npm run lint` | Checks the code style |
 
 ## Screens
@@ -44,14 +44,41 @@ The sun and moon switch changes the look, and the browser remembers it. Until so
 
 "Add a person" in the menu is for people who call or walk in. A number that is already in the list is opened, not added twice.
 
+## Accounts and data
+
+People make an account with an email and a password. Each account sees only its own businesses.
+
+On your own computer the database is the folder `.data`. Git ignores it, because it holds real names and numbers. To keep a copy, stop the app and copy that folder. If you delete it, all accounts and people are gone.
+
+- Tables: `src/server/migrations.ts`. Every row has its business, and database rules hide all other businesses.
+- Login: `src/server/auth.ts`, made with [Better Auth](https://better-auth.com).
+- Saving: `src/lib/store.ts` in the browser and `src/server/businesses.ts` on the server. If two people change the same thing, the first one stays and the second one is told.
+
+## Put it online
+
+The same code works with any normal Postgres database. Set these on the server:
+
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | The address of the database. Its user must be allowed to create a role |
+| `BETTER_AUTH_SECRET` | A long random text. `openssl rand -hex 32` makes one |
+| `BETTER_AUTH_URL` | The web address of the app |
+
+The tables are made by themselves at the first start.
+
+## Words in the app
+
+The screens use simple English. A lead is called a "person", won is "Said yes" and lost is "Said no". The code keeps the usual names. Each page has a short help box, and its text is in `src/lib/guide.ts`.
+
 ## Lead score
 
 Hot is 50 or more, Warm is 21 to 49, Cold is 0 to 20. A booked visit is always Hot. The points are starting values and live in `src/lib/scoring.ts`.
 
 ## What is not real yet
 
-- **Data:** saved in the browser only (`src/lib/store.ts`). The public page works in the same browser, not on another person's phone. This needs a database.
-- **Login and roles:** none. Do not put real customer details in this version.
+- **Online:** the app runs on one computer until it is put online. See "Put it online".
+- **Team:** each business has one owner. Other people cannot join it yet.
+- **Email:** none. The link for a new password shows in the Terminal, and nobody checks that an email is real.
 - **AI:** the offers and texts are written by hand in `src/lib/offers.ts`.
 - **WhatsApp, email and Meta ads:** nothing is sent or posted by itself. The Call and WhatsApp buttons open your own apps for real numbers. Ad costs are sample figures.
 - **Nepali text:** a native speaker still has to check it.

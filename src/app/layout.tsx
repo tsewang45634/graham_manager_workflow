@@ -7,7 +7,7 @@ const poppins = Poppins({ variable: "--font", weight: ["400", "500", "600"], sub
 
 export const metadata: Metadata = {
   title: { default: "Grahak Manager", template: "%s | Grahak Manager" },
-  description: "AI brings in leads, and the system helps turn them into customers.",
+  description: "AI helps people find you, and helps you turn them into customers.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
